@@ -83,7 +83,10 @@
     margin: 0;
     padding: 0;
     box-sizing: border-box;
+    /* Everything still scrolls, only without a bar down the side. */
+    scrollbar-width: none;
   }
+  *::-webkit-scrollbar { display: none; }
 
   html,
   body {
@@ -118,7 +121,16 @@
     -webkit-overflow-scrolling: touch;
     position: relative;
     width: 100%;
+    /* The pages are dragged and thrown about, and that should not leave words
+       marked. Fields are left alone, or Safari will not let anyone type. */
+    -webkit-user-select: none;
+    user-select: none;
   }
+  input, textarea {
+    -webkit-user-select: text;
+    user-select: text;
+  }
+  img, a { -webkit-user-drag: none; }
 
   h1, h2, h3, h4, h5, h6 {
     text-wrap: balance;
@@ -479,6 +491,40 @@ textarea.postcard-line:focus { border: 0; box-shadow: none; background-color: rg
   from { opacity: 0; transform: rotate(-28deg) scale(2.4); }
   70%  { opacity: 1; }
   to   { opacity: 0.85; transform: rotate(-14deg) scale(1); }
+}
+
+/* Letters in a pile, each lying a little crooked on the one before it. The one
+   that is open is straightened and shows its airmail edge. */
+.letter {
+  position: relative;
+  margin-top: -0.75rem;
+  padding: 0.5rem 0.5rem 0.75rem;
+  border-radius: 0.6rem;
+  color: rgb(var(--fg));
+  background: rgb(var(--bg));
+  box-shadow: 0 -0.6rem 1.6rem -0.9rem rgb(0 0 0 / 0.55), 0 1.2rem 2.4rem -1.2rem rgb(0 0 0 / 0.6);
+  transform: rotate(var(--lie));
+  transition: transform 0.5s cubic-bezier(0.16, 1, 0.3, 1);
+}
+.letter:nth-child(odd) { --lie: -0.7deg; }
+.letter:nth-child(even) { --lie: 0.6deg; }
+.letter:nth-child(3n) { --lie: 0.25deg; }
+.letter > * { position: relative; }
+.letter::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  background:
+    linear-gradient(rgb(var(--bg)) 0 0) center / calc(100% - 1rem) calc(100% - 1rem) no-repeat,
+    repeating-linear-gradient(-45deg, #e8452f 0 1rem, rgb(var(--paper)) 1rem 2rem, rgb(var(--ink)) 2rem 3rem, rgb(var(--paper)) 3rem 4rem);
+  opacity: 0;
+  transition: opacity 0.35s ease;
+}
+.letter[data-open] { transform: none; z-index: 1; padding-bottom: 0.5rem; }
+.letter[data-open]::before { opacity: 1; }
+@media (hover: hover) {
+  .letter:not([data-open]):hover { transform: rotate(var(--lie)) translateY(-0.4rem); }
 }
 
 /* Words lifted out of the paragraph, so that they can be set by hand. */

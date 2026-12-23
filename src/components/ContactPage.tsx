@@ -79,6 +79,14 @@ const ContactPage = () => {
     }, 1000);
   };
 
+  /** Back up to the card, with the pen on the first line. */
+  const ask = () => {
+    setOver(false);
+    cardRef.current?.scrollIntoView({ block: 'center' });
+    // Once the card has its writing side up again.
+    window.setTimeout(() => document.getElementById('message')?.focus({ preventScroll: true }));
+  };
+
   const landed = () => {
     setPlane(null);
     setForm(EMPTY);
@@ -171,7 +179,7 @@ const ContactPage = () => {
 
   return (
     <main className="w-full">
-      <Section theme="dark" className="overflow-hidden bg-[radial-gradient(60rem_44rem_at_68%_46%,#37373e,transparent)]">
+      <Section theme="dark" className="overflow-hidden bg-[radial-gradient(60rem_52%_at_68%_46%,#37373e,transparent)]">
         <Shell className="grid grid-cols-1 gap-y-12 pb-24 pt-32 lg:landscape:min-h-[100svh] lg:landscape:grid-cols-12 lg:landscape:items-center lg:landscape:gap-x-12 lg:landscape:pb-16 lg:landscape:pt-28">
           <div className="lg:landscape:col-span-4">
             <Kicker>
@@ -286,9 +294,9 @@ const ContactPage = () => {
         {plane && <PaperPlane from={plane} onGone={landed} />}
       </Section>
 
-      <Section theme="light" className="py-24 md:py-32">
+      <Section theme="dark" className="overflow-hidden pb-16 pt-10 md:pb-24">
         <Shell>
-          <Faq />
+          <Faq onAsk={ask} />
         </Shell>
       </Section>
     </main>
