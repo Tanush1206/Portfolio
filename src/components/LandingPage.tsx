@@ -215,11 +215,6 @@ const LandingPage = () => {
           <div className="pointer-events-auto flex flex-wrap items-center gap-x-6 gap-y-3">
             <ButtonLink to="/home">Enter the site</ButtonLink>
             {state === 'ready' && !reduced && <p className="kicker hidden rounded-full bg-bg/80 px-4 py-2 !text-fg md:block">Scroll or drag to ride</p>}
-            {loud && (
-              <a href="/credits.txt" target="_blank" rel="noreferrer" className="kicker hidden rounded-full bg-bg/80 px-4 py-2 !text-fg lg:block">
-                Sound: a real 1970 Bullet
-              </a>
-            )}
           </div>
           <div className="flex flex-col gap-4 sm:flex-row">
             {state !== 'loading' && (
