@@ -25,6 +25,8 @@ export interface World {
   /** Floods it with colour, or draws all the colour back into the bike. */
   setColour: (on: boolean) => void;
   honk: () => void;
+  /** Somebody stamps on the kick-starter. */
+  kick: () => void;
   linger: (on: boolean) => void;
   stop: () => void;
 }
@@ -35,6 +37,7 @@ export const createWorld = async ({
   links,
   horn,
   still,
+  onRide,
 }: {
   canvas: HTMLCanvasElement;
   host: HTMLElement;
@@ -44,6 +47,8 @@ export const createWorld = async ({
   horn: HTMLElement;
   /** Draw one picture and leave it there. */
   still: boolean;
+  /** Every frame: his speed, how hard he is pulling, and how far into space he is, 0 to 1. */
+  onRide: (speed: number, pull: number, space: number) => void;
 }): Promise<World> => {
   const models = await loadModels(modelsUrl);
   const renderer = new THREE.WebGLRenderer({ canvas, antialias: true });
@@ -463,6 +468,8 @@ export const createWorld = async ({
         hopSpeed = 0;
       }
     }
+    // Off the ground there is nothing to hold the engine back.
+    onRide(speed, pull + (hop > 0 ? 25 : 0), lunar);
     squashSpeed += (-squash * 210 - squashSpeed * 11) * dt;
     squash = clamp(squash + squashSpeed * dt, -0.28, 0.3);
     const rattle = still ? 0 : Math.sin(clock * 34) * 0.007 * clamp(Math.abs(speed), 0.4, 2) * (1 - lunar) + Math.sin(clock * 2.1) * 0.06 * lunar;
@@ -630,6 +637,7 @@ export const createWorld = async ({
     },
     setColour: (on) => (colourWanted = on),
     honk: cheer,
+    kick: () => (squashSpeed += 4),
     linger: (on) => (lingering = on),
     stop: () => {
       quiet.abort();

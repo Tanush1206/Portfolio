@@ -1,0 +1,11 @@
+The engine on the landing page is a real Royal Enfield.
+
+Engine: "bull1.mp3", a 1970 Royal Enfield Bullet, by ashimda
+https://freesound.org/people/ashimda/sounds/159326/
+CC0 1.0 (public domain)
+
+First kick: "An old motorbike, start attempts, kick-starts, bike creaking,
+Royal Enfield 350 cm3, a 1961 model", by YleArkisto
+https://freesound.org/people/YleArkisto/sounds/255704/
+CC BY 4.0, https://creativecommons.org/licenses/by/4.0/
+Changed: one kick cut out of it, filtered and made quieter.
