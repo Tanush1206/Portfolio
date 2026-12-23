@@ -15,19 +15,19 @@ import { usePrefersReducedMotion } from './usePrefersReducedMotion';
 const ROUND =
   'pointer-events-auto relative grid h-16 w-16 shrink-0 place-items-center rounded-full border-[3px] border-[#1c1626] bg-[#fff6dd] text-[#1c1626] shadow-[0_5px_0_#1c1626] transition-transform duration-200 hover:-translate-y-1 active:translate-y-1 active:shadow-[0_1px_0_#1c1626]';
 
-/** The engine is on unless this visitor has ever switched it off. */
-const HUSHED = 'engine-off';
-const isHushed = () => {
+/** The engine is off until this visitor switches it on, and on again when they are back. */
+const WOKEN = 'engine-on';
+const isWoken = () => {
   try {
-    return localStorage.getItem(HUSHED) !== null;
+    return localStorage.getItem(WOKEN) !== null;
   } catch {
     return false;
   }
 };
-const hush = (on: boolean) => {
+const remember = (on: boolean) => {
   try {
-    if (on) localStorage.setItem(HUSHED, 'yes');
-    else localStorage.removeItem(HUSHED);
+    if (on) localStorage.setItem(WOKEN, 'yes');
+    else localStorage.removeItem(WOKEN);
   } catch {
     // Then it is only forgotten by the next visit.
   }
@@ -52,7 +52,7 @@ const LandingPage = () => {
   const [state, setState] = useState<'loading' | 'ready' | 'flat'>('loading');
   const [moon, setMoon] = useState(false);
   const [peep, setPeep] = useState(0);
-  const [loud, setLoud] = useState(() => !isHushed());
+  const [loud, setLoud] = useState(isWoken);
   const [kicked, setKicked] = useState(false);
   const reduced = usePrefersReducedMotion();
 
@@ -125,7 +125,7 @@ const LandingPage = () => {
   const settled = state !== 'loading';
   useEffect(() => {
     if (!settled) return undefined;
-    if (!isHushed()) {
+    if (isWoken()) {
       try {
         engine.whenAllowed(() => void kickStart());
       } catch (reason) {
@@ -138,7 +138,7 @@ const LandingPage = () => {
 
   const toggle = () => {
     setLoud(!loud);
-    hush(loud);
+    remember(!loud);
     if (loud) engine.stop();
     else void kickStart();
   };
@@ -227,13 +227,13 @@ const LandingPage = () => {
                 className={ROUND}
               >
                 <Speaker on={loud} />
-                {loud && !kicked && (
+                {!loud && !kicked && (
                   <span
                     aria-hidden="true"
                     className="peep"
-                    style={{ left: 'auto', right: '45%', top: '-62%', borderRadius: '1em 1em 0.1em 1em', animationDuration: '6s', animationDelay: '1.5s' }}
+                    style={{ left: 'auto', right: '58%', top: '-92%', borderRadius: '1em 1em 0.1em 1em', animationDuration: '6s', animationDelay: '1.5s' }}
                   >
-                    Tap anywhere to start me!
+                    Kick-start me!
                   </span>
                 )}
               </button>

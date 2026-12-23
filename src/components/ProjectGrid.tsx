@@ -1,5 +1,6 @@
 import type { Project } from '../data/projects';
 import { ProjectLinks } from './ProjectLinks';
+import ProjectResult from './ProjectResult';
 import { colourOf, painted } from './fx/palette';
 
 const readable = (value: string) => value.replace(/_/g, ' ');
@@ -21,6 +22,7 @@ const ProjectGrid = ({ items, onOpen }: { items: Project[]; onOpen: (project: Pr
           <span className="kicker">{readable(project.status)}</span>
         </div>
         <h3 className="display mt-8 text-[clamp(1.5rem,3vw,2.25rem)]">{readable(project.title)}</h3>
+        <ProjectResult project={project} className="mt-6" />
         <p className="mt-5 line-clamp-3 max-w-md text-sm leading-relaxed text-muted">{project.description}</p>
         <div className="mt-auto flex flex-wrap gap-3 pt-10">
           <button type="button" onClick={() => onOpen(project)} className="btn">

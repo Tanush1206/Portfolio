@@ -12,6 +12,9 @@ const CHANNELS = [
   { label: 'Instagram', href: personalInfo.instagram },
 ];
 
+/** Pages that end on white. The footer carries on in whatever the page ends on. */
+const ENDS_LIGHT = ['/home', '/skills'];
+
 const SMALL_LINK = 'kicker transition-colors duration-300 hover:text-fg touch:py-3.5';
 
 /**
@@ -78,7 +81,7 @@ const SiteFooter = () => {
   const showCta = pathname !== '/contact';
 
   return (
-    <footer data-theme="dark" data-band="" className="section relative z-10 isolate overflow-hidden">
+    <footer data-theme={ENDS_LIGHT.includes(pathname) ? 'light' : 'dark'} data-band="" className="section relative z-10 isolate overflow-hidden">
       <Shell className="pt-16 md:pt-24">
         <div className="grid grid-cols-1 gap-14 lg:grid-cols-12 lg:gap-8">
           {showCta && (

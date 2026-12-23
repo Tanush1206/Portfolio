@@ -28,6 +28,8 @@ const LetterPortal = ({ word, lines }: { word: string; lines: string[] }) => {
     /** The middle of the last letter's upright stroke, and how far to zoom. */
     const door = { x: 0, y: 0, most: 1 };
     const measure = () => {
+      // The fonts can come in after the visitor has left the page.
+      if (!text.isConnected) return;
       const width = window.innerWidth;
       const height = window.innerHeight;
       text.style.fontSize = '100px';

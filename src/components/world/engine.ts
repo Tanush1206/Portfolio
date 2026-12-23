@@ -161,10 +161,13 @@ export const engine = {
   start: async (onKick: () => void) => {
     const mine = ++turn;
     settle?.();
+    // Switched off while the sound is still on its way, there is nothing to wait for.
+    const dropped = new Promise<void>((resolve) => (settle = resolve));
     const at = wake();
     void at.resume();
-    sound = await hear(at);
-    if (mine !== turn || !muffler) return;
+    const heard = await Promise.race([hear(at), dropped]);
+    if (!heard || mine !== turn || !muffler) return;
+    sound = heard;
     const now = at.currentTime + 0.05;
     const second = now + KICK.long + 0.15;
     run(at, muffler, second + CATCH.long - LEAD);

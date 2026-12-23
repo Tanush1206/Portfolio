@@ -47,8 +47,8 @@ const ContactPage = page(PAGES.contact);
 const QUIET = 2500;
 
 /**
- * The front page is a scene to play with rather than a gate: the bar at the
- * top of it leads everywhere, so nobody in a hurry has to click through it.
+ * The front page is a scene to play with rather than a gate: the signs on it
+ * lead everywhere, and so does its one button.
  * It fills the screen exactly, which is why it goes without the footer.
  */
 function App() {

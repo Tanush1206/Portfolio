@@ -12,7 +12,7 @@ const pad = (value: number) => String(value).padStart(2, '0');
 const channels = (hex: string) => [1, 3, 5].map((at) => parseInt(hex.slice(at, at + 2), 16) / 255);
 
 /** Scroll between one logo and the next, in screens. */
-const STEP = 0.4;
+const STEP = 0.3;
 /** Height of one name on the reel behind, in screens. */
 const REEL = 0.74;
 /** Part of each step spent holding still, at either end. */

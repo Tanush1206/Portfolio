@@ -15,11 +15,15 @@ export interface Project {
   tags: string[];
   sourceUrl: string;
   demoUrl: string;
+  /** What the demo button says, if "Live demo" would promise too much. */
+  demoLabel?: string;
   status: string;
   imgSrc?: string;
   imgAlt?: string;
   pathLabel?: string;
   layout: "featured" | "card" | "compact" | "wide" | "terminal";
+  /** The one figure to remember, and what it means. */
+  result?: { figure: string; means: string };
 }
 
 export const projects: Project[] = [
@@ -40,6 +44,7 @@ export const projects: Project[] = [
     demoUrl: "#",
     status: "ML_Model",
     pathLabel: "SRC: /ml/pokemon-tcg-move-prediction",
+    result: { figure: "57.4%", means: "of moves predicted exactly, against 21.7% for random guessing" },
     layout: "terminal", // New lead ML project: strongest quantified result, full-width row at top
   },
   {
@@ -58,6 +63,7 @@ export const projects: Project[] = [
     demoUrl: "#",
     status: "ML_Pipeline",
     pathLabel: "SRC: /ml/rag-based-ai",
+    result: { figure: "0", means: "external API calls: every model runs locally, and answers cite their video and timestamp" },
     layout: "terminal", // Lead ML project: full-width row at the top of the grid
   },
   {
@@ -80,6 +86,7 @@ export const projects: Project[] = [
     demoUrl: "https://llm-utility-lab.onrender.com/docs",
     status: "LLM_Application",
     pathLabel: "SRC: /llm/llm-utility-lab",
+    result: { figure: "58", means: "automated tests, plus an evaluation run that flags cases that stop passing" },
     layout: "terminal",
   },
   {
@@ -101,6 +108,7 @@ export const projects: Project[] = [
       "https://customer-churn-prediction-q8sfu8ah5e2ylzz6smxjzh.streamlit.app/",
     status: "Deployed_ML_App",
     pathLabel: "SRC: /ml/customer-churn-prediction",
+    result: { figure: "75.1%", means: "of leaving customers caught, up from 55.9%, at 51.8% precision" },
     layout: "terminal",
   },
   {
@@ -120,12 +128,13 @@ export const projects: Project[] = [
     demoUrl: "#",
     status: "Analytics_Case_Study",
     pathLabel: "SRC: /data/superstore-analysis",
+    result: { figure: "−77%", means: "margin once discounts pass 40%, against 29.5% with no discount" },
     layout: "terminal", // Lead analytics project: full-width row
   },
   {
-    id: "videocaptionmaker",
-    title: "VIDEO_CAPTION_MAKER",
-    description: `A private, offline captioning app, released as v1.2.2 and installed with a single command. faster-whisper transcription and M2M100 translation run on the user's own GPU or CPU, so the video never leaves the machine, across 9 languages including Hinglish. A Celery worker keeps long inference off the API, and the app picks the speech model to fit the hardware (large-v3 on GPU, turbo or small on CPU). Transcripts are embedded into ChromaDB for semantic search, with a caption editor and burned-in MP4 or SRT/VTT export on top. The installer checks every download against SHA-256 checksums, interrupted jobs are requeued automatically, and a request guard blocks DNS-rebinding and cross-origin calls. Speech accuracy was measured on Google's FLEURS set (3–7% word error on European languages, 26% on Hindi), which exposed a silence-detection bug on quiet recordings (English 59% → 6% once fixed) and led to dropping four languages that scored poorly. 490+ backend tests.`,
+    id: "kaption",
+    title: "KAPTION",
+    description: `A private, offline captioning app, released as v1.6.0 and installed with a single command. faster-whisper transcription and M2M100 translation run on the user's own GPU or CPU, so the video never leaves the machine, across 9 languages including Hinglish. A Celery worker keeps long inference off the API, and the app picks the speech model to fit the hardware (large-v3 on GPU, turbo or small on CPU). Transcripts are embedded into ChromaDB for semantic search, with a caption editor and burned-in MP4 or SRT/VTT export on top. The installer checks every download against SHA-256 checksums, interrupted jobs are requeued automatically, and a request guard blocks DNS-rebinding and cross-origin calls. Speech accuracy was measured on Google's FLEURS set (3–7% word error on European languages, 26% on Hindi), which exposed a silence-detection bug on quiet recordings (English 59% → 6% once fixed) and led to dropping four languages that scored poorly. 490+ backend tests.`,
     tags: [
       "LOCAL_FIRST_AI",
       "WHISPER",
@@ -135,10 +144,12 @@ export const projects: Project[] = [
       "NEXT.JS",
       "DOCKER",
     ],
-    sourceUrl: "https://github.com/Tanush1206/video-caption-maker",
-    demoUrl: "https://tanush1206.github.io/Video-Caption-Maker/",
-    status: "Released_v1_2_2",
-    pathLabel: "SRC: /ml/video-caption-maker",
+    sourceUrl: "https://github.com/Tanush1206/Kaption",
+    demoUrl: "https://tanush1206.github.io/Kaption/",
+    demoLabel: "Visit website",
+    status: "Released_v1.6.0",
+    pathLabel: "SRC: /ml/kaption",
+    result: { figure: "6%", means: "word error rate on English speech, down from 59% before a fix" },
     layout: "featured",
   },
   {
@@ -146,7 +157,7 @@ export const projects: Project[] = [
     title: "ATW_MOBILE",
     description: `The complete Flutter frontend of a driver and medic coordination app for a logistics client in Cairo, built during my internship at CYPARTA. I built every screen from start to finish, covering the trip lifecycle (request, acceptance, live status, completion), real-time GPS telemetry views and post-trip EMS reporting.`,
     tags: ["FLUTTER", "FIREBASE", "REAL_TIME_DATA", "MOBILE_UI"],
-    sourceUrl: "https://github.com/NeuralSynth/cyparta-atw-frontend-android",
+    sourceUrl: "#", // The client's repository answers 404 to visitors.
     demoUrl: "#",
     status: "Internship_Work",
     pathLabel: "SRC: /mobile/atw-mobile",

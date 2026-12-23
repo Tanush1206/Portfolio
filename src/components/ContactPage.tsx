@@ -286,7 +286,7 @@ const ContactPage = () => {
               ))}
             </ul>
             <div className="mt-6 flex flex-wrap gap-3">
-              <ButtonAnchor href={personalInfo.resume}>Résumé</ButtonAnchor>
+              <ButtonAnchor href={personalInfo.resume}>Resume</ButtonAnchor>
               <ButtonAnchor href={personalInfo.portfolio}>Portfolio PDF</ButtonAnchor>
             </div>
           </Reveal>

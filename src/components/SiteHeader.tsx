@@ -168,7 +168,8 @@ const SiteHeader = () => {
             {personalInfo.name}
           </Link>
 
-          <nav aria-label="Primary" className="hidden items-center gap-9 lg:flex">
+          {/* The landing page has its own way in: the signs along the road. */}
+          <nav aria-label="Primary" className={`hidden items-center gap-6 xl:gap-9 ${pathname === '/' ? '' : 'lg:flex'}`}>
             {NAV.map((item) => (
               <Link
                 key={item.to}
@@ -185,7 +186,15 @@ const SiteHeader = () => {
             ))}
           </nav>
 
-          <div className="flex items-center gap-4">
+          <div className="flex items-center gap-2 sm:gap-3">
+            <a
+              href={personalInfo.resume}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="btn btn-resume !px-5 !py-2.5 !text-[0.8125rem] touch:!py-3 [@media(max-width:339px)]:hidden"
+            >
+              Resume
+            </a>
             <Link to="/contact" className="btn btn-accent hidden !px-5 !py-2.5 !text-[0.8125rem] touch:!py-3 sm:inline-flex">
               Get in touch
             </Link>
@@ -254,6 +263,15 @@ const SiteHeader = () => {
             ),
           )}
         </nav>
+
+        <a
+          href={personalInfo.resume}
+          target="_blank"
+          rel="noopener noreferrer"
+          className="btn btn-resume mx-5 mt-8 self-start sm:mx-8 low:mt-5"
+        >
+          Resume
+        </a>
 
         <p className="kicker mt-auto px-5 py-8 sm:px-8">
           {personalInfo.location} — {personalInfo.timezone}

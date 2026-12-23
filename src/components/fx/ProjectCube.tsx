@@ -5,6 +5,7 @@ import type { Project } from '../../data/projects';
 import CaseStudy from '../CaseStudy';
 import ProjectGrid from '../ProjectGrid';
 import { ProjectLinks } from '../ProjectLinks';
+import ProjectResult from '../ProjectResult';
 import { Shell } from '../ui';
 import { usePrefersReducedMotion } from '../usePrefersReducedMotion';
 import { CUBE_FRAGMENT, CUBE_VERTEX, FACES, FLOATS, MOVES, STANDS, apply, brick, forGl, times, turn } from './cubeModel';
@@ -294,7 +295,8 @@ const ProjectCube = ({ items, total }: { items: Project[]; total: number }) => {
                 <span>{readable(project.status)}</span>
               </p>
               <h3 className="display mt-4 text-[clamp(1.9rem,min(4.4vw,8svh),4rem)] lg:mt-7">{readable(project.title)}</h3>
-              <p className="mt-4 line-clamp-4 text-[0.9375rem] leading-relaxed text-muted sm:text-base lg:mt-7 lg:line-clamp-6 lg:text-[1.0625rem] low:mt-3 low:line-clamp-3 low:text-sm">
+              <ProjectResult project={project} className="mt-4 lg:mt-7 low:mt-3" />
+              <p className="mt-4 line-clamp-3 text-[0.9375rem] leading-relaxed text-muted sm:text-base lg:mt-6 lg:line-clamp-5 lg:text-[1.0625rem] low:hidden">
                 {pitch(project.description)}.
               </p>
               <div className="pointer-events-auto mt-6 flex w-fit flex-wrap gap-3 lg:mt-9 low:mt-4">
