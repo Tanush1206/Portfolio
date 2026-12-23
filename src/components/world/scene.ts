@@ -322,23 +322,18 @@ export const createWorld = async ({
     backdrop.position.set(camera.position.x, camera.position.y - deep * (view.wide ? 0.061 : 0.01), -34);
     air.uniforms.u_shape.value = aspect;
 
-    // Room for the name at its own depth: one row, or two when it is thin.
+    // Room for the name at its own depth. It stays in one piece, however thin.
     const reach = 2 * (away + 7.4) * Math.tan(rad(16.5));
     const span = reach * aspect;
-    const rows = aspect > 0.62 ? 1 : 2;
-    const each = 6 / rows;
     const GAP = 0.26;
-    const lines = Array.from({ length: rows }, (_, row) => letters.slice(row * each, (row + 1) * each));
-    const longest = Math.max(...lines.map((line) => line.reduce((sum, { wide }) => sum + wide + GAP, -GAP)));
-    const size = Math.min((span * (view.wide ? 0.7 : 0.8)) / longest, 1.75);
-    const top = view.wide ? 6 : above(0.3, 7.4);
-    lines.forEach((line, row) => {
-      let x = camera.position.x - (line.reduce((sum, { wide }) => sum + wide + GAP, -GAP) * size) / 2;
-      line.forEach(({ mesh, home, wide }) => {
-        home.set(x + (wide * size) / 2, top - row * 2.3 * size);
-        x += (wide + GAP) * size;
-        mesh.scale.setScalar(size);
-      });
+    const long = letters.reduce((sum, { wide }) => sum + wide + GAP, -GAP);
+    const size = Math.min((span * (view.wide ? 0.7 : 0.88)) / long, 1.75);
+    const top = view.wide ? 6 : above(0.24, 7.4);
+    let x = camera.position.x - (long * size) / 2;
+    letters.forEach(({ mesh, home, wide }) => {
+      home.set(x + (wide * size) / 2, top);
+      x += (wide + GAP) * size;
+      mesh.scale.setScalar(size);
     });
     const right = camera.position.x + span * 0.5;
     const left = camera.position.x - span * 0.5;

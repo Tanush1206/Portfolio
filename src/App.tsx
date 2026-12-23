@@ -1,4 +1,5 @@
 import { lazy, useEffect } from 'react';
+import type { ComponentType } from 'react';
 import { BrowserRouter, Route, Routes } from 'react-router-dom';
 import SiteLayout from './components/SiteLayout';
 import LandingPage from './components/LandingPage';
@@ -16,13 +17,31 @@ const PAGES = {
   experience: () => import('./components/ExperiencePage'),
   contact: () => import('./components/ContactPage'),
 };
-const HomePage = lazy(PAGES.home);
-const ProjectsPage = lazy(PAGES.projects);
-const SkillsPage = lazy(PAGES.skills);
-const CertificatesPage = lazy(PAGES.certificates);
-const AboutPage = lazy(PAGES.about);
-const ExperiencePage = lazy(PAGES.experience);
-const ContactPage = lazy(PAGES.contact);
+
+/**
+ * An update to the site replaces these files, so a tab left open from before
+ * asks for ones that are gone. It is then loaded afresh, once.
+ */
+const page = (load: () => Promise<{ default: ComponentType }>) =>
+  lazy(async () => {
+    try {
+      const loaded = await load();
+      sessionStorage.removeItem('refreshed');
+      return loaded;
+    } catch (error) {
+      if (sessionStorage.getItem('refreshed')) throw error;
+      sessionStorage.setItem('refreshed', 'yes');
+      window.location.reload();
+      return new Promise<never>(() => undefined);
+    }
+  });
+const HomePage = page(PAGES.home);
+const ProjectsPage = page(PAGES.projects);
+const SkillsPage = page(PAGES.skills);
+const CertificatesPage = page(PAGES.certificates);
+const AboutPage = page(PAGES.about);
+const ExperiencePage = page(PAGES.experience);
+const ContactPage = page(PAGES.contact);
 
 /** Long enough for the opened page to have finished, in milliseconds. */
 const QUIET = 2500;
