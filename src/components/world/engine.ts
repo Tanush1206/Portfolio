@@ -47,7 +47,7 @@ const wake = () => {
   const level = context.createDynamicsCompressor();
   // Fuller, or a laptop would hardly play it: the curve rounds the peaks off instead of cutting them. The last number is the volume.
   const louder = new WaveShaperNode(context, {
-    curve: Float32Array.from({ length: 1025 }, (_, n) => Math.tanh((n / 512 - 1) * 2.5) * 0.5),
+    curve: Float32Array.from({ length: 1025 }, (_, n) => Math.tanh((n / 512 - 1) * 2.5) * 0.25),
   });
   muffler = context.createBiquadFilter();
   muffler.type = 'lowpass';
