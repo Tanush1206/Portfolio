@@ -8,12 +8,12 @@ import { ButtonLink } from './ui';
 import { usePrefersReducedMotion } from './usePrefersReducedMotion';
 
 /**
- * The front door: a planet small enough to drive round, with him driving
+ * The front door: a planet small enough to ride round, with him riding
  * round it. Every page is a place beside the road, and the button in the
  * corner turns the whole world into the Moon.
  *
  * It opens in the black and white of the rest of the site. Colour floods out
- * of the auto, and goes back into it when somebody leaves for another page.
+ * of the bike, and goes back into it when somebody leaves for another page.
  *
  * The three.js half is fetched only here, so no other page pays for it.
  */
@@ -91,7 +91,7 @@ const LandingPage = () => {
             <source media="(max-aspect-ratio: 1/1)" srcSet={moon ? '/world/moon-tall.webp' : '/world/delhi-tall.webp'} />
             <img
               src={moon ? '/world/moon.webp' : '/world/delhi.webp'}
-              alt={`${personalInfo.name} driving an auto-rickshaw round a tiny planet`}
+              alt={`${personalInfo.name} riding a motorbike round a tiny planet`}
               className="absolute inset-0 h-full w-full object-cover"
             />
           </picture>
@@ -106,10 +106,10 @@ const LandingPage = () => {
         )}
 
         {state === 'loading' && (
-          <p className="kicker absolute inset-0 grid animate-pulse place-items-center !text-fg">Starting the auto</p>
+          <p className="kicker absolute inset-0 grid animate-pulse place-items-center !text-fg">Kick-starting the bike</p>
         )}
 
-        {/* The scene keeps these over the signs and the auto. */}
+        {/* The scene keeps these over the signs and the bike. */}
         <div className={state === 'ready' ? '' : 'invisible'}>
           {PLACES.map(({ to, label }, index) => (
             <Link
@@ -147,7 +147,7 @@ const LandingPage = () => {
         <div className="pointer-events-none absolute inset-x-0 bottom-0 mx-auto flex max-w-shell items-end justify-between gap-4 px-5 pb-7 sm:px-8 lg:px-12 lg:pb-9">
           <div className="pointer-events-auto flex flex-wrap items-center gap-x-6 gap-y-3">
             <ButtonLink to="/home">Enter the site</ButtonLink>
-            {state === 'ready' && !reduced && <p className="kicker hidden rounded-full bg-bg/80 px-4 py-2 !text-fg md:block">Scroll or drag to drive</p>}
+            {state === 'ready' && !reduced && <p className="kicker hidden rounded-full bg-bg/80 px-4 py-2 !text-fg md:block">Scroll or drag to ride</p>}
           </div>
           <button
             type="button"
@@ -156,7 +156,7 @@ const LandingPage = () => {
             aria-label={moon ? 'Back to Delhi' : 'Go to the Moon'}
             className="pointer-events-auto grid h-16 w-16 shrink-0 place-items-center rounded-full border-[3px] border-[#1c1626] bg-[#fff6dd] text-[#1c1626] shadow-[0_5px_0_#1c1626] transition-transform duration-200 hover:-translate-y-1 active:translate-y-1 active:shadow-[0_1px_0_#1c1626]"
           >
-            {moon ? <Auto /> : <Crescent />}
+            {moon ? <Bike /> : <Crescent />}
           </button>
         </div>
       </section>
@@ -172,13 +172,13 @@ const Crescent = () => (
   </svg>
 );
 
-const Auto = () => (
-  <svg viewBox="0 0 32 32" aria-hidden="true" className="h-10 w-10" stroke="currentColor" strokeWidth="2.2" strokeLinejoin="round">
-    <path d="M4 16V8q0-3 3-3h12q2 0 3 2l4 9Z" fill="#ffc928" />
-    <path d="M12 16V9h7l3 7Z" fill="#fff6dd" />
-    <path d="M3 16h24l2 5-2 3H4l-1-3Z" fill="#17a35b" />
-    <circle cx="9" cy="25" r="3.4" fill="#fff6dd" />
-    <circle cx="24" cy="25" r="3.4" fill="#fff6dd" />
+const Bike = () => (
+  <svg viewBox="0 0 32 32" aria-hidden="true" className="h-11 w-11" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
+    <circle cx="7" cy="21.5" r="4.8" fill="#fff6dd" />
+    <circle cx="25" cy="21.5" r="4.8" fill="#fff6dd" />
+    <path d="M7 21.5h9l4-7M25 21.5 20.5 9H17" />
+    <path d="M12.5 14.5q1.5-4 5-4h3.2l1.3 4.2-4 2.3h-3.5Z" fill="#e8452f" />
+    <path d="M4.5 14.2h8.5" strokeWidth="3" />
   </svg>
 );
 

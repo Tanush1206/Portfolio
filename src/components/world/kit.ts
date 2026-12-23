@@ -63,14 +63,14 @@ const linear = (bytes: Uint8Array) => {
 export type Side = 0 | 1 | 2;
 
 /**
- * Two worlds stand in the same place. A bubble grows out of the auto, and
+ * Two worlds stand in the same place. A bubble grows out of the bike, and
  * whatever is inside it is the Moon while whatever is outside is still Delhi.
  */
 export const bubble = { centre: { value: new THREE.Vector3(0, 1, 0) }, reach: { value: 0 } };
 
 /**
  * And both start as a page of an inked comic, in black, white and dots, like
- * the rest of the site. Colour floods out of the auto the same way, `reach`
+ * the rest of the site. Colour floods out of the bike the same way, `reach`
  * from it. `dot` is how many pixels one dot of the printing takes.
  */
 export const colour = { reach: { value: 0 }, dot: { value: 6 } };

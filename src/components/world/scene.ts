@@ -5,9 +5,13 @@ import { CUT, bubble, colour, fronts, ink, loadModels, paint } from './kit';
 import type { Side } from './kit';
 import { PLACES } from './places';
 
-/** Where in the world he drives, and how far a full bubble reaches. */
+/** Where in the world he rides, and how far a full bubble reaches. */
 const LANE = -0.35;
 const FULL = 78;
+/** Of the bike's wheels: how big, and how far ahead of and behind him. */
+const WHEEL = 0.44;
+const FRONT = 1.2;
+const REAR = -0.92;
 /** Degrees round the planet of the first place, and of whoever is in the way. */
 const FIRST = 21;
 const IN_THE_WAY = 78;
@@ -16,7 +20,7 @@ const rad = THREE.MathUtils.degToRad;
 
 export interface World {
   setMoon: (moon: boolean) => void;
-  /** Floods it with colour, or draws all the colour back into the auto. */
+  /** Floods it with colour, or draws all the colour back into the bike. */
   setColour: (on: boolean) => void;
   honk: () => void;
   linger: (on: boolean) => void;
@@ -34,7 +38,7 @@ export const createWorld = async ({
   host: HTMLElement;
   /** One per place, kept over its sign. */
   links: HTMLElement[];
-  /** Kept over the auto. */
+  /** Kept over the bike. */
   horn: HTMLElement;
   /** Draw one picture and leave it there. */
   still: boolean;
@@ -190,7 +194,7 @@ export const createWorld = async ({
   stand(cow, IN_THE_WAY, LANE, 0.78, 200);
   const alien = stand(make('alien', 2), IN_THE_WAY, LANE, 1.15, -120, true);
 
-  // ── The auto ───────────────────────────────────────────────────────
+  // ── The bike ───────────────────────────────────────────────────────
   const ride = new THREE.Group();
   const body = new THREE.Group();
   ride.position.z = LANE;
@@ -202,18 +206,18 @@ export const createWorld = async ({
     body.add(thing);
     return thing;
   };
-  put(make('auto'), 0, 0, 0);
+  put(make('bike'), 0, 0, 0);
   put(make('driver'), 0, 0, 0);
-  const wheels = [put(make('wheel'), 0.99, 0.31, 0), put(make('wheel'), -0.85, 0.31, 0.52), put(make('wheel'), -0.85, 0.31, -0.52)];
-  const charm = put(make('charm'), 0.74, 2.38, 0.3, 1.15);
-  const robot = put(make('robot'), -0.72, 1.06, 0.1, 0.78);
+  const wheels = [FRONT, REAR].map((x) => put(make('wheel'), x, WHEEL, 0));
+  const charm = put(make('charm'), 1.06, 0.95, 0.2, 1.1);
+  const robot = put(make('robot'), -0.66, 1.01, 0.04, 0.78);
   const wave = make('wave');
   wave.position.set(0, 0.42, 0.26);
   robot.add(wave);
   const jets = put(make('jets', 2), 0, 0, 0);
-  const flames = [0.86, -0.86].map((z) => {
+  const flames = [0.5, -0.5].map((z) => {
     const flame = new THREE.Mesh(models.get('flame'), new THREE.MeshBasicMaterial({ vertexColors: true }));
-    flame.position.set(-1.2, 0.62, z);
+    flame.position.set(-1.2, 0.34, z);
     jets.add(flame);
     return flame;
   });
@@ -224,7 +228,7 @@ export const createWorld = async ({
   const lids = make('lids', 0, false);
   head.add(make('head'), make('eyes', 0, false), pupils, lids);
   put(head, 0.1, 1.46, 0, 1.04);
-  // The roof would put stripes across his face.
+  // His own curls would put blotches on his face.
   head.traverse((part) => (part.receiveShadow = false));
   const glass = new THREE.MeshBasicMaterial({ color: '#bfe9ff', transparent: true, opacity: 0.2, depthWrite: false });
   const rim = new THREE.MeshBasicMaterial({ color: '#ffffff', transparent: true, opacity: 0.85 });
@@ -305,12 +309,12 @@ export const createWorld = async ({
     renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
     renderer.setSize(width, tall, false);
     colour.dot.value = 5.5 * renderer.getPixelRatio();
-    // Never closer than the auto and one sign, however thin the screen.
+    // Never closer than the bike and one sign, however thin the screen.
     const away = Math.max(14.4, 8.2 / (2 * Math.tan(rad(16.5)) * aspect));
     camera.aspect = aspect;
     // A tall screen has sky to spare, so there the road sits a fifth of the way up.
     const middle = view.wide ? 2.55 : 0.6 * away * Math.tan(rad(16.5));
-    /** The height that is `share` of the screen above its middle, `back` behind the auto. */
+    /** The height that is `share` of the screen above its middle, `back` behind the bike. */
     const above = (share: number, back: number) => middle + share * 2 * (away + back) * Math.tan(rad(16.5));
     camera.position.set(view.wide ? 2.1 : 0.9, middle + (view.wide ? 0.95 : 0.3), away);
     camera.lookAt(view.wide ? 2.1 : 0.9, middle, 0);
@@ -462,10 +466,13 @@ export const createWorld = async ({
     const rattle = still ? 0 : Math.sin(clock * 34) * 0.007 * clamp(Math.abs(speed), 0.4, 2) * (1 - lunar) + Math.sin(clock * 2.1) * 0.06 * lunar;
     ride.position.y = hop + rattle + lunar * 0.3;
     body.scale.set(1 + squash * 0.5, 1 - squash, 1 + squash * 0.5);
-    const lean = clamp(pull * 0.012, -0.2, 0.2) + clamp(hopSpeed * 0.035, -0.3, 0.3);
+    // A hard push lifts the front wheel, and hard braking the back one.
+    const lean = clamp(pull * 0.018, -0.14, 0.42) + clamp(hopSpeed * 0.035, -0.3, 0.3);
     body.rotation.z += (lean - body.rotation.z) * ease(dt, 0.09);
-    body.rotation.x = Math.sin(clock * 1.7) * 0.012;
-    wheels.forEach((wheel) => (wheel.rotation.z -= (speed * dt) / 0.31));
+    // It turns about the wheel that stays down.
+    body.position.y = Math.sin(body.rotation.z) * (body.rotation.z > 0 ? -REAR : -FRONT);
+    body.rotation.x = Math.sin(clock * 1.3) * 0.035;
+    wheels.forEach((wheel) => (wheel.rotation.z -= (speed * dt) / WHEEL));
     flames.forEach((flame, n) => flame.scale.set(clamp(0.5 + Math.abs(speed) * 0.26 + Math.sin(clock * 41 + n) * 0.14, 0.3, 2.4), 1, 1));
 
     charmSpeed += (-charmAngle * 46 - charmSpeed * 2.4 - pull * 0.35) * dt;
@@ -546,7 +553,7 @@ export const createWorld = async ({
     if (nextPuff < 0 && !still) {
       nextPuff = 0.55;
       const free = puffs.find(({ age }) => age > 1);
-      if (free) Object.assign(free, { age: 0, x: -1.5, y: 0.3 + ride.position.y, vx: -0.7 - Math.max(speed, 0) * 0.55, vy: 0.5 + Math.random() * 0.5 });
+      if (free) Object.assign(free, { age: 0, x: -1.45, y: 0.3 + ride.position.y, vx: -0.7 - Math.max(speed, 0) * 0.55, vy: 0.5 + Math.random() * 0.5 });
     }
     puffs.forEach((one) => {
       one.age += dt * 1.15;
@@ -554,7 +561,7 @@ export const createWorld = async ({
       if (!one.puff.visible) return;
       one.x += one.vx * dt;
       one.y += one.vy * dt;
-      one.puff.position.set(one.x, one.y, LANE - 0.4);
+      one.puff.position.set(one.x, one.y, LANE + 0.26);
       one.puff.scale.setScalar(0.5 + one.age * 1.9);
       one.puff.material.opacity = (1 - one.age) * 0.85;
     });
@@ -566,7 +573,7 @@ export const createWorld = async ({
       sign.scale.setScalar(still ? 1.02 : bounce.size);
       overlay(links[n], sign, 0, 1.28, 2.3, 1.1);
     });
-    overlay(horn, ride, 0, 1.15, 2.9, 2.4);
+    overlay(horn, ride, 0.1, 1.15, 3.1, 2.4);
 
     air.uniforms.u_time.value = clock;
     renderer.render(scene, camera);

@@ -17,7 +17,7 @@
   --paper: 246 246 246;
   --ink: 17 17 20;
 
-  /* The one colour the site has of its own: the yellow of the auto on the
+  /* The one colour the site has of its own: the yellow of the signs on the
      landing page. The same on light and dark, and always with ink on it. It
      is kept for one button in the bar, where you are, and what is live. */
   --accent: 255 201 40;
