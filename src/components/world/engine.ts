@@ -45,9 +45,9 @@ const wake = () => {
   if (context) return context;
   context = new AudioContext();
   const level = context.createDynamicsCompressor();
-  // As loud as a video, or a laptop would hardly play it. The curve rounds the peaks off instead of cutting them.
+  // Fuller, or a laptop would hardly play it: the curve rounds the peaks off instead of cutting them. The last number is the volume.
   const louder = new WaveShaperNode(context, {
-    curve: Float32Array.from({ length: 1025 }, (_, n) => Math.tanh((n / 512 - 1) * 2.5) * 0.92),
+    curve: Float32Array.from({ length: 1025 }, (_, n) => Math.tanh((n / 512 - 1) * 2.5) * 0.5),
   });
   muffler = context.createBiquadFilter();
   muffler.type = 'lowpass';
