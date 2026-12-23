@@ -97,10 +97,8 @@ const ContactPage = () => {
     event.preventDefault();
     if (stage !== 'writing') return;
 
-    // Silently drop obvious bots: a filled honeypot, or a form completed
-    // faster than any human could read it.
-    const trap = new FormData(event.currentTarget).get(HONEYPOT);
-    if (trap || Date.now() - openedAt.current < MIN_FILL_MS) {
+    // Silently drop obvious bots: they fill in the field nobody can see.
+    if (new FormData(event.currentTarget).get(HONEYPOT)) {
       post();
       return;
     }
@@ -110,6 +108,13 @@ const ContactPage = () => {
     const first = (['message', 'name', 'email'] as const).find((field) => nextErrors[field]);
     if (first) {
       document.getElementById(first)?.focus();
+      return;
+    }
+
+    // Faster than most people can read it. A bot leaves it at that; somebody
+    // who had it all ready to paste is asked again and loses nothing.
+    if (Date.now() - openedAt.current < MIN_FILL_MS) {
+      setNotice({ bad: true, text: 'That was quick! Press “Post it” once more to send it.' });
       return;
     }
 
@@ -151,6 +156,8 @@ const ContactPage = () => {
     name,
     value: form[name],
     onChange: handleChange,
+    // What is being sent can no longer be changed.
+    readOnly: stage !== 'writing',
     'aria-invalid': Boolean(errors[name]),
     'aria-describedby': errors[name] ? `${name}-error` : undefined,
     className: 'postcard-line font-chalk',

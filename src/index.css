@@ -438,6 +438,7 @@
 }
 /* What is written on it sits on the lines. */
 .postcard-line {
+  color-scheme: light;
   width: 100%;
   border-bottom: 1px solid rgb(var(--ink) / 0.28);
   border-radius: 0;
@@ -457,7 +458,13 @@ textarea.postcard-line {
 }
 textarea.postcard-line:focus { border: 0; box-shadow: none; background-color: rgb(var(--ink) / 0.03); }
 .postcard-line::placeholder { color: rgb(var(--ink) / 0.55); }
-.postcard-line:-webkit-autofill { box-shadow: inset 0 0 0 3rem rgb(var(--paper)); }
+/* Details filled in by the browser come in its own colours, which would be
+   white on this card: the site asks for a dark scheme and the card is light. */
+.postcard-line:-webkit-autofill {
+  -webkit-text-fill-color: rgb(var(--ink));
+  caret-color: rgb(var(--ink));
+  box-shadow: inset 0 0 0 3rem rgb(var(--paper));
+}
 /* Perforated all round: holes on a grid, with everything but the rim filled in. */
 .stamp {
   width: 6rem;
