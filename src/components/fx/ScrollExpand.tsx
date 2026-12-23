@@ -39,7 +39,7 @@ const ScrollExpand = ({
 
   return (
     <div ref={ref} className={`flex justify-center ${className}`}>
-      <motion.div style={{ width, padding }} className="border border-line">
+      <motion.div style={{ width, padding }} className="rounded-[1.75rem] border border-line">
         {children}
       </motion.div>
     </div>

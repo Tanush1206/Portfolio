@@ -28,6 +28,9 @@ const tokenize = (text: string): Token[] => {
  *
  * `\n` in the text forces a break, so a headline can still be composed
  * deliberately rather than left entirely to wrapping.
+ *
+ * `immediate` plays on load instead of on scroll, for type that is already
+ * on screen when the page opens.
  */
 const LineReveal = ({
   text,
@@ -35,16 +38,20 @@ const LineReveal = ({
   delay = 0,
   stagger = 0.035,
   as: Tag = 'span',
+  immediate = false,
 }: {
   text: string;
   className?: string;
   delay?: number;
   stagger?: number;
   as?: 'h1' | 'h2' | 'h3' | 'p' | 'span';
+  immediate?: boolean;
 }) => {
   const measureRef = useRef<HTMLSpanElement>(null);
   const [lines, setLines] = useState<string[] | null>(null);
   const reduced = usePrefersReducedMotion();
+
+  const arrived = reduced ? undefined : { y: '0%' };
 
   const tokens = tokenize(text);
 
@@ -126,9 +133,10 @@ const LineReveal = ({
             className="block overflow-hidden pb-[0.14em] [margin-bottom:-0.14em]"
           >
             <motion.span
-              className="block"
+              className="block w-fit"
               initial={reduced ? undefined : { y: '110%' }}
-              whileInView={reduced ? undefined : { y: '0%' }}
+              animate={immediate ? arrived : undefined}
+              whileInView={immediate ? undefined : arrived}
               viewport={{ once: true, margin: '0px 0px -25% 0px' }}
               transition={{
                 duration: 0.5,

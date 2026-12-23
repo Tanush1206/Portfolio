@@ -2,8 +2,8 @@ import { useRef, useState } from 'react';
 import type { MouseEvent } from 'react';
 import { Link, useLocation } from 'react-router-dom';
 import { personalInfo } from '../data/personal';
-import DusterCanvas from './fx/DusterCanvas';
-import { Kicker, Shell } from './ui';
+import ElasticName from './fx/ElasticName';
+import { ButtonLink, Kicker, Shell } from './ui';
 
 const CHANNELS = [
   { label: 'GitHub', href: personalInfo.github },
@@ -11,6 +11,8 @@ const CHANNELS = [
   { label: 'X', href: personalInfo.twitter },
   { label: 'Instagram', href: personalInfo.instagram },
 ];
+
+const SMALL_LINK = 'kicker transition-colors duration-300 hover:text-fg touch:py-3.5';
 
 /**
  * The channel list, with a dot that slides to whichever row the pointer is
@@ -41,17 +43,17 @@ const ChannelList = () => {
       <span
         aria-hidden="true"
         style={{ transform: `translateY(${dot.y}px)`, opacity: dot.on ? 1 : 0 }}
-        className="pointer-events-none absolute -left-5 top-0 -mt-[3px] h-1.5 w-1.5 rounded-full bg-fg transition-all duration-300 ease-entrance"
+        className="pointer-events-none absolute -left-5 top-0 -mt-[3px] h-1.5 w-1.5 rounded-full bg-accent transition-all duration-300 ease-entrance"
       />
 
-      <ul className="flex flex-col gap-2">
+      <ul className="flex flex-col gap-2 touch:gap-0">
         {CHANNELS.map((channel) => (
           <li key={channel.label} onMouseEnter={track}>
             <a
               href={channel.href}
               target="_blank"
               rel="noopener noreferrer"
-              className="group flex items-center gap-2 text-sm text-muted transition-colors duration-300 hover:text-fg"
+              className="group flex items-center gap-2 text-sm text-muted transition-colors duration-300 hover:text-fg touch:py-3"
             >
               {channel.label}
               <span
@@ -76,109 +78,64 @@ const SiteFooter = () => {
   const showCta = pathname !== '/contact';
 
   return (
-    <footer
-      data-theme="dark"
-      data-band=""
-      // isolate: the duster composites in `exclusion`, and without a group
-      // root of its own the blend would reach past the footer into the
-      // page behind it.
-      //
-      // No parallax. It used to ride 45% of its own height up the page,
-      // which read as a reveal at the document bottom but meant it sat on
-      // top of 426px of the page's own content at every scroll position
-      // above that — a quarter of a short page permanently hidden behind
-      // it. A footer that covers the article is not an effect, it is a bug.
-      className="section relative z-10 isolate"
-    >
-      <DusterCanvas />
+    <footer data-theme="dark" data-band="" className="section relative z-10 isolate overflow-hidden">
+      <Shell className="pt-16 md:pt-24">
+        <div className="grid grid-cols-1 gap-14 lg:grid-cols-12 lg:gap-8">
+          {showCta && (
+            <div className="lg:col-span-7">
+              <Kicker>Next</Kicker>
+              <Link to="/contact" data-mouse-content="Start a conversation" className="mt-6 block w-fit">
+                <h2 className="display text-[clamp(2.5rem,7vw,6rem)]">
+                  Let&rsquo;s build
+                  <br />
+                  something
+                </h2>
+              </Link>
+              <p className="mt-6 max-w-md text-[0.9375rem] leading-relaxed text-muted">{personalInfo.statusText}</p>
+              <div className="mt-8">
+                <ButtonLink to="/contact">Say hello</ButtonLink>
+              </div>
+            </div>
+          )}
 
-      {/* Everything readable sits under the canvas in paint order, which is
-          the point — the brush inverts it. */}
-      <div className="relative z-20">
-        {showCta && (
-          <Shell className="border-b border-line py-16 md:py-20">
-            <Kicker>Next</Kicker>
-
-            <Link
-              to="/contact"
-              data-mouse-content="Start a conversation"
-              className="mt-6 block"
-            >
-              <h2 className="display text-[clamp(2rem,5vw,3.75rem)]">
-                Let&rsquo;s build
-                <br />
-                something
-              </h2>
-            </Link>
-
-            <p className="mt-6 max-w-md text-[15px] leading-relaxed text-muted">
-              {personalInfo.statusText}
-            </p>
-          </Shell>
-        )}
-
-        <Shell className="py-12">
-          <div className="flex flex-col gap-10 md:flex-row md:items-start md:justify-between">
+          <div className={`grid grid-cols-1 gap-10 sm:grid-cols-2 ${showCta ? 'lg:col-span-4 lg:col-start-9 lg:grid-cols-1' : 'lg:col-span-12'}`}>
             <div>
-              <p className="text-[15px] font-medium tracking-tight">{personalInfo.name}</p>
-              <a
-                href={`mailto:${personalInfo.email}`}
-                data-mouse-content="Copy that down"
-                className="link-grow mt-3 inline-block text-sm text-muted"
-              >
+              <p className="text-[0.9375rem] font-medium tracking-tight">{personalInfo.name}</p>
+              <a href={`mailto:${personalInfo.email}`} className="link-grow mt-3 inline-block text-sm text-muted touch:mt-1 touch:py-3">
                 {personalInfo.email}
               </a>
               <p className="kicker mt-4">
                 {personalInfo.location} — {personalInfo.timezone}
               </p>
             </div>
-
-            <nav aria-label="Elsewhere" className="md:pl-6">
+            <nav aria-label="Elsewhere">
               <ChannelList />
             </nav>
           </div>
+        </div>
 
-          <div className="mt-12 flex flex-wrap items-center justify-between gap-4 border-t border-line pt-6">
-            <p className="kicker tabular">
-              © {new Date().getFullYear()} {personalInfo.name}
-            </p>
-
-            <div className="flex items-center gap-7">
-              <a
-                href={personalInfo.resume}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="kicker transition-opacity duration-300 hover:opacity-100"
-              >
-                Resume
-              </a>
-              <a
-                href={personalInfo.portfolio}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="kicker transition-opacity duration-300 hover:opacity-100"
-              >
-                Portfolio
-              </a>
-              <Link
-                to="/contact"
-                className="kicker transition-opacity duration-300 hover:opacity-100"
-              >
-                Contact
-              </Link>
-              <button
-                type="button"
-                onClick={() => window.scrollTo({ top: 0, behavior: 'smooth' })}
-                className="kicker transition-opacity duration-300 hover:opacity-100"
-              >
-                Back to top ↑
-              </button>
-            </div>
+        <div className="mt-14 flex flex-wrap items-center justify-between gap-x-8 gap-y-4 border-t border-line pt-6">
+          <p className="kicker tabular">
+            © {new Date().getFullYear()} {personalInfo.name}
+          </p>
+          <div className="flex flex-wrap items-center gap-x-7 gap-y-3 touch:gap-y-0">
+            <a href={personalInfo.resume} target="_blank" rel="noopener noreferrer" className={SMALL_LINK}>
+              Resume
+            </a>
+            <a href={personalInfo.portfolio} target="_blank" rel="noopener noreferrer" className={SMALL_LINK}>
+              Portfolio
+            </a>
+            <Link to="/contact" className={SMALL_LINK}>
+              Contact
+            </Link>
+            <button type="button" onClick={() => window.scrollTo({ top: 0, behavior: 'smooth' })} className={SMALL_LINK}>
+              Back to top ↑
+            </button>
           </div>
+        </div>
+      </Shell>
 
-          <p className="kicker mt-6 opacity-50">Move the cursor across this panel.</p>
-        </Shell>
-      </div>
+      <ElasticName word={personalInfo.name.split(' ')[0].toUpperCase()} />
     </footer>
   );
 };

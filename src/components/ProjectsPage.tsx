@@ -1,6 +1,8 @@
 import { projects } from '../data/projects';
-import ProjectStack from './ProjectStack';
-import { ButtonAnchor, PageHead, Reveal, Section, SectionHead, Shell } from './ui';
+import LetterPortal from './fx/LetterPortal';
+import PageRoad from './fx/PageRoad';
+import { colourOf, painted } from './fx/palette';
+import { PageHead, Reveal, Section, Shell } from './ui';
 
 const readable = (value: string) => value.replace(/_/g, ' ');
 const pad = (value: number) => String(value).padStart(2, '0');
@@ -31,7 +33,7 @@ const ProjectsPage = () => (
               const row = (
                 <>
                   <span className="kicker tabular w-10 shrink-0">{pad(index + 1)}</span>
-                  <span className="min-w-0 flex-1 truncate text-[15px] sm:text-lg">
+                  <span className="min-w-0 flex-1 truncate text-[0.9375rem] sm:text-lg">
                     {readable(project.title)}
                   </span>
                   <span className="kicker hidden shrink-0 md:block">
@@ -47,7 +49,7 @@ const ProjectsPage = () => (
               );
 
               const shell =
-                'group flex items-center gap-6 border-b border-line px-2 py-6 transition-colors duration-300 hover:bg-fg/[0.05]';
+                'group flex items-center gap-6 border-b border-line px-2 py-6 transition-colors duration-300 paint-hover';
 
               return target ? (
                 <a
@@ -58,12 +60,13 @@ const ProjectsPage = () => (
                   data-mouse-content={
                     project.demoUrl && project.demoUrl !== '#' ? 'Open live' : 'Read the source'
                   }
+                  style={painted(colourOf(project.id))}
                   className={shell}
                 >
                   {row}
                 </a>
               ) : (
-                <div key={project.id} className={shell}>
+                <div key={project.id} style={painted(colourOf(project.id))} className={shell}>
                   {row}
                 </div>
               );
@@ -73,30 +76,9 @@ const ProjectsPage = () => (
       </Shell>
     </Section>
 
-    {/* Then the depth, one pinned card at a time. */}
-    <Section theme="light" className="py-24 md:py-32">
-      <Shell>
-        <SectionHead
-          index="02"
-          label="Detail"
-          title="Case by case"
-          aside={`${pad(projects.length)} entries`}
-        />
-      </Shell>
-
-      <div className="mt-16">
-        <ProjectStack items={projects} />
-      </div>
-
-      <Shell className="mt-16">
-        <Reveal>
-          <div className="flex flex-wrap items-center justify-between gap-6 border-t border-line pt-10">
-            <p className="text-sm text-muted">Everything above is public on GitHub.</p>
-            <ButtonAnchor href="https://github.com/Tanush1206">GitHub profile</ButtonAnchor>
-          </div>
-        </Reveal>
-      </Shell>
-    </Section>
+    {/* Through the last letter and out onto the road, every project on it. */}
+    <LetterPortal word="WORK" lines={projects.map((project) => readable(project.title))} />
+    <PageRoad items={projects} />
   </main>
 );
 

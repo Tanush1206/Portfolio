@@ -17,6 +17,11 @@
   --paper: 246 246 246;
   --ink: 17 17 20;
 
+  /* The one colour the site has of its own: the yellow of the signs on the
+     landing page. The same on light and dark, and always with ink on it. It
+     is kept for one button in the bar, where you are, and what is live. */
+  --accent: 255 201 40;
+
   /* Default to light so anything rendered outside a section still reads. */
   --bg: var(--paper);
   --fg: var(--ink);
@@ -50,6 +55,27 @@
   --fg-raw: 246 246 246;
 }
 
+/* A card or row filled with the colour in --paint. Everything on it is ink. */
+[data-theme].paint {
+  --bg: var(--paint);
+  --fg: var(--ink);
+  --muted: var(--ink);
+  --line: var(--ink);
+  background-color: rgb(var(--bg));
+  color: rgb(var(--fg));
+}
+/* A finger leaves :hover behind on whatever it last touched. */
+@media (hover: hover) {
+  .paint-hover:hover {
+    --bg: var(--paint);
+    --fg: var(--ink);
+    --muted: var(--ink);
+    --line: var(--ink);
+    background-color: rgb(var(--bg));
+    color: rgb(var(--fg));
+  }
+}
+
 @layer base {
   *,
   *::before,
@@ -57,7 +83,10 @@
     margin: 0;
     padding: 0;
     box-sizing: border-box;
+    /* Everything still scrolls, only without a bar down the side. */
+    scrollbar-width: none;
   }
+  *::-webkit-scrollbar { display: none; }
 
   html,
   body {
@@ -70,6 +99,17 @@
     scroll-behavior: smooth;
     /* Anchors clear the sticky header rather than hiding under it. */
     scroll-padding-top: 88px;
+    -webkit-text-size-adjust: 100%;
+    text-size-adjust: 100%;
+  }
+
+  /* Everything is sized in rem, so a desk-sized screen gets a bigger page
+     and not a small one in the middle of it. */
+  @media (min-width: 2200px) and (min-height: 1100px) {
+    html { font-size: 112.5%; }
+  }
+  @media (min-width: 3000px) and (min-height: 1600px) {
+    html { font-size: 150%; }
   }
 
   body {
@@ -81,7 +121,16 @@
     -webkit-overflow-scrolling: touch;
     position: relative;
     width: 100%;
+    /* The pages are dragged and thrown about, and that should not leave words
+       marked. Fields are left alone, or Safari will not let anyone type. */
+    -webkit-user-select: none;
+    user-select: none;
   }
+  input, textarea {
+    -webkit-user-select: text;
+    user-select: text;
+  }
+  img, a { -webkit-user-drag: none; }
 
   h1, h2, h3, h4, h5, h6 {
     text-wrap: balance;
@@ -96,8 +145,8 @@
   }
 
   ::selection {
-    background-color: rgb(var(--fg));
-    color: rgb(var(--bg));
+    background-color: rgb(var(--accent));
+    color: rgb(var(--ink));
   }
 }
 
@@ -107,7 +156,16 @@
   font-style: normal;
   font-weight: 100 900;
   font-display: swap;
-  src: url('/fonts/GeistMono-Variable.ttf') format('truetype');
+  src: url('/fonts/GeistMono.woff2') format('woff2');
+}
+
+/* The hand on the chalkboard. SIL Open Font License. */
+@font-face {
+  font-family: 'Caveat Brush';
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+  src: url('/fonts/CaveatBrush.woff2') format('woff2');
 }
 
 @layer components {
@@ -123,7 +181,7 @@
      monochrome grotesk design — it does the work colour would. */
   .kicker {
     font-family: 'Geist Mono', ui-monospace, SFMono-Regular, monospace;
-    font-size: 11px;
+    font-size: 0.6875rem;
     font-weight: 500;
     letter-spacing: 0.14em;
     text-transform: uppercase;
@@ -138,26 +196,41 @@
     line-height: 0.95;
   }
 
-  /* Solid button, inverted against whatever theme it sits in — no colour
-     needed, and it reads correctly on both. */
+  /* Solid button, inverted against whatever theme it sits in. The one in the
+     bar is yellow, and the rest take that colour under the pointer. */
   .btn {
     display: inline-flex;
     align-items: center;
     gap: 0.75rem;
     padding: 0.9rem 1.6rem;
+    white-space: nowrap;
     border-radius: 999px;
     font-size: 0.875rem;
     background-color: rgb(var(--fg));
     color: rgb(var(--bg));
-    transition: opacity 0.3s ease, transform 0.3s cubic-bezier(0.16, 1, 0.3, 1);
+    transition: background-color 0.3s ease, color 0.3s ease, opacity 0.3s ease, transform 0.3s cubic-bezier(0.16, 1, 0.3, 1);
   }
-  .btn:hover { opacity: 0.85; }
+  .btn-accent {
+    background-color: rgb(var(--accent));
+    color: rgb(var(--ink));
+  }
+  @media (hover: hover) {
+    .btn:hover {
+      background-color: rgb(var(--accent));
+      color: rgb(var(--ink));
+    }
+    .btn-accent:hover {
+      background-color: rgb(var(--fg));
+      color: rgb(var(--bg));
+    }
+  }
 
   .btn-ghost {
     display: inline-flex;
     align-items: center;
     gap: 0.75rem;
     padding: 0.9rem 1.6rem;
+    white-space: nowrap;
     border-radius: 999px;
     font-size: 0.875rem;
     border: 1px solid rgb(var(--line));
@@ -280,6 +353,11 @@
     font-family: 'Geist Mono', ui-monospace, SFMono-Regular, monospace;
   }
 
+  .font-chalk {
+    font-family: 'Caveat Brush', 'Comic Sans MS', cursive;
+    font-weight: 400;
+  }
+
   .tabular { font-variant-numeric: tabular-nums; }
 
   .mask-fade-x {
@@ -291,6 +369,205 @@
 @keyframes fade-rise {
   from { opacity: 0; transform: translateY(16px); }
   to   { opacity: 1; transform: translateY(0); }
+}
+
+@keyframes fill {
+  from { transform: scaleX(0); }
+  to   { transform: scaleX(1); }
+}
+
+@keyframes bob {
+  from { transform: translateY(-9px); }
+  to   { transform: translateY(9px); }
+}
+
+/* One side of the hanging badge, with foil that slides as it turns. */
+.badge-face {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  padding: 3rem 1rem 1rem;
+  border-radius: 1.5rem;
+  background: rgb(var(--bg));
+  color: rgb(var(--fg));
+  backface-visibility: hidden;
+}
+/* The slot the hook goes through. */
+.badge-face::before {
+  content: '';
+  position: absolute;
+  top: 1rem;
+  left: 50%;
+  width: 3.5rem;
+  height: 0.8rem;
+  border-radius: 999px;
+  background: #2b2b30;
+  transform: translateX(-50%);
+}
+.badge-face::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  opacity: 0.42;
+  background: linear-gradient(112deg, transparent 38%, #ff7ab8 43%, #ffe08a 47%, #9cf5c8 51%, #86c5ff 55%, #c9a2ff 59%, transparent 64%)
+    var(--shine, 50%) 0 / 260% 100% no-repeat;
+  mix-blend-mode: multiply;
+  pointer-events: none;
+}
+[data-theme='dark'].badge-face::after { mix-blend-mode: screen; opacity: 0.4; }
+
+/* The postcard on the contact page. It comes down picture up, turns itself
+   over to be written on, and shrinks to nothing when it is posted. */
+.postcard { perspective: 1800px; }
+/* These two lie in the same plane as the writing, so while the card leans one
+   of them could be handed a click that was meant for the button. */
+.postcard-turn,
+.postcard-tilt { transform-style: preserve-3d; pointer-events: none; }
+.postcard-turn { transition: transform 1.15s cubic-bezier(0.6, 0, 0.2, 1), opacity 0.4s ease; }
+.postcard-tilt {
+  position: relative;
+  transform: rotateX(var(--rx, 0deg)) rotateY(var(--ry, 0deg));
+  transition: transform 0.5s cubic-bezier(0.16, 1, 0.3, 1);
+}
+.postcard[data-side='picture'] .postcard-turn { transform: rotateY(-180deg) rotateZ(-3deg); }
+.postcard[data-side='gone'] .postcard-turn {
+  opacity: 0;
+  transform: translateY(-3rem) rotateZ(-6deg) scale(0.3);
+  transition-duration: 0.5s, 0.3s;
+}
+.postcard-face {
+  border-radius: 0.75rem;
+  backface-visibility: hidden;
+  box-shadow: 0 2.5rem 5rem -1rem rgb(0 0 0 / 0.75);
+}
+/* The striped edge of an airmail card. */
+.postcard-edge {
+  pointer-events: auto;
+  padding: 0.75rem;
+  background: repeating-linear-gradient(-45deg, #e8452f 0 1rem, rgb(var(--paper)) 1rem 2rem, rgb(var(--ink)) 2rem 3rem, rgb(var(--paper)) 3rem 4rem);
+}
+/* What is written on it sits on the lines. */
+.postcard-line {
+  color-scheme: light;
+  width: 100%;
+  border-bottom: 1px solid rgb(var(--ink) / 0.28);
+  border-radius: 0;
+  background-color: transparent;
+  font-size: 1.5rem;
+  line-height: 2.25rem;
+  outline: none;
+  transition: border-color 0.3s ease;
+}
+.postcard-line:focus { border-bottom: 1px solid rgb(var(--ink)); box-shadow: 0 1px 0 rgb(var(--ink)); }
+.postcard-line[aria-invalid='true'] { border-color: #b91c1c; }
+textarea.postcard-line {
+  display: block;
+  resize: none;
+  border: 0;
+  background: repeating-linear-gradient(transparent 0 calc(2.25rem - 1px), rgb(var(--ink) / 0.28) calc(2.25rem - 1px) 2.25rem) local;
+}
+textarea.postcard-line:focus { border: 0; box-shadow: none; background-color: rgb(var(--ink) / 0.03); }
+.postcard-line::placeholder { color: rgb(var(--ink) / 0.55); }
+/* Details filled in by the browser come in its own colours, which would be
+   white on this card: the site asks for a dark scheme and the card is light. */
+.postcard-line:-webkit-autofill {
+  -webkit-text-fill-color: rgb(var(--ink));
+  caret-color: rgb(var(--ink));
+  box-shadow: inset 0 0 0 3rem rgb(var(--paper));
+}
+/* Perforated all round: holes on a grid, with everything but the rim filled in. */
+.stamp {
+  width: 6rem;
+  height: 7.5rem;
+  padding: 0.5rem;
+  background: #ffffff;
+  -webkit-mask: linear-gradient(#000 0 0) center / calc(100% - 0.5rem) calc(100% - 0.5rem) no-repeat, radial-gradient(circle, transparent 0.22rem, #000 0.24rem) -0.375rem -0.375rem / 0.75rem 0.75rem;
+  mask: linear-gradient(#000 0 0) center / calc(100% - 0.5rem) calc(100% - 0.5rem) no-repeat, radial-gradient(circle, transparent 0.22rem, #000 0.24rem) -0.375rem -0.375rem / 0.75rem 0.75rem;
+}
+.postmark { animation: postmark 0.34s cubic-bezier(0.5, 0, 0.9, 0.5) both; }
+@keyframes postmark {
+  from { opacity: 0; transform: rotate(-28deg) scale(2.4); }
+  70%  { opacity: 1; }
+  to   { opacity: 0.85; transform: rotate(-14deg) scale(1); }
+}
+
+/* Letters in a pile, each lying a little crooked on the one before it. The one
+   that is open is straightened and shows its airmail edge. */
+.letter {
+  position: relative;
+  margin-top: -0.75rem;
+  padding: 0.5rem 0.5rem 0.75rem;
+  border-radius: 0.6rem;
+  color: rgb(var(--fg));
+  background: rgb(var(--bg));
+  box-shadow: 0 -0.6rem 1.6rem -0.9rem rgb(0 0 0 / 0.55), 0 1.2rem 2.4rem -1.2rem rgb(0 0 0 / 0.6);
+  transform: rotate(var(--lie));
+  transition: transform 0.5s cubic-bezier(0.16, 1, 0.3, 1);
+}
+.letter:nth-child(odd) { --lie: -0.7deg; }
+.letter:nth-child(even) { --lie: 0.6deg; }
+.letter:nth-child(3n) { --lie: 0.25deg; }
+.letter > * { position: relative; }
+.letter::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  background:
+    linear-gradient(rgb(var(--bg)) 0 0) center / calc(100% - 1rem) calc(100% - 1rem) no-repeat,
+    repeating-linear-gradient(-45deg, #e8452f 0 1rem, rgb(var(--paper)) 1rem 2rem, rgb(var(--ink)) 2rem 3rem, rgb(var(--paper)) 3rem 4rem);
+  opacity: 0;
+  transition: opacity 0.35s ease;
+}
+.letter[data-open] { transform: none; z-index: 1; padding-bottom: 0.5rem; }
+.letter[data-open]::before { opacity: 1; }
+@media (hover: hover) {
+  .letter:not([data-open]):hover { transform: rotate(var(--lie)) translateY(-0.4rem); }
+}
+
+/* Words lifted out of the paragraph, so that they can be set by hand. */
+.flow[data-live] [data-word] { position: absolute; left: 0; top: 0; }
+.flow:not([data-live]) [data-disc] { visibility: hidden; }
+
+/* A word still in draft. The ink comes in from the left as it is moved. */
+.draft-word {
+  color: transparent;
+  background: linear-gradient(90deg, rgb(var(--fg)) 50%, rgb(var(--fg) / 0.2) 50%) 100% 0 / 200% 100% no-repeat;
+  -webkit-background-clip: text;
+  background-clip: text;
+}
+.draft-note::after {
+  content: attr(data-label);
+  position: absolute;
+  left: 10px;
+  bottom: 0;
+}
+
+/* The horn, as a comic would draw it. */
+.peep {
+  position: absolute;
+  left: 78%;
+  top: -14%;
+  white-space: nowrap;
+  padding: 0.35em 0.7em;
+  border: 3px solid #1c1626;
+  border-radius: 1em 1em 1em 0.1em;
+  background: #ffc928;
+  color: #1c1626;
+  font-weight: 600;
+  font-size: clamp(1rem, 1.9vw, 1.75rem);
+  letter-spacing: -0.02em;
+  pointer-events: none;
+  animation: peep 1.1s cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+@keyframes peep {
+  0%   { opacity: 0; transform: translateY(40%) rotate(-14deg) scale(0.2); }
+  18%  { opacity: 1; transform: translateY(0) rotate(5deg) scale(1.18); }
+  32%  { transform: rotate(-4deg) scale(1); }
+  78%  { opacity: 1; transform: rotate(-4deg) scale(1); }
+  100% { opacity: 0; transform: translateY(-30%) rotate(-4deg) scale(0.9); }
 }
 
 @keyframes marquee {
@@ -309,4 +586,11 @@
   }
 
   html { scroll-behavior: auto; }
+}
+
+/* The lens the project road is seen through. Tied to the screen height so
+   the horizon meets the hills on every display. */
+.road {
+  perspective: 62svh;
+  perspective-origin: 50% 74%;
 }

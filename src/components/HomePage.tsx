@@ -2,12 +2,16 @@ import { Link } from 'react-router-dom';
 import { certificates } from '../data/certificates';
 import { personalInfo } from '../data/personal';
 import { projects } from '../data/projects';
-import { devTools, domainFocus } from '../data/skills';
-import Faq from './Faq';
-import DragMarquee from './fx/DragMarquee';
+import { domainFocus } from '../data/skills';
+import Hero from './Hero';
+import FlowText, { Clock } from './fx/FlowText';
+import type { Disc } from './fx/FlowText';
+import Lanyard from './fx/Lanyard';
 import LineReveal from './fx/LineReveal';
-import ScrollExpand from './fx/ScrollExpand';
+import ProjectCube from './fx/ProjectCube';
+import SkillTunnel from './fx/SkillTunnel';
 import SlotCycle from './fx/SlotCycle';
+import { fullSize, smallCopy } from './fx/smallCopy';
 import { ButtonLink, Kicker, Reveal, Section, SectionHead, Shell } from './ui';
 
 // The data still carries SCREAMING_SNAKE labels from the terminal-era UI.
@@ -21,314 +25,180 @@ const SELECTED = projects.slice(0, 4);
 // The strongest credential leads the list, so it is the one worth featuring.
 const HEADLINE_CERT = certificates[0];
 
-const HERO = 'I build machine\nlearning that\nreaches production';
+/** The five who have issued the most, for the back of the badge. */
+const ISSUERS = (() => {
+  const count = new Map<string, number>();
+  certificates.forEach(({ issuer1, issuer2 }) =>
+    [issuer1, issuer2].forEach((name) => name && count.set(name, (count.get(name) ?? 0) + 1)),
+  );
+  return [...count].sort((a, b) => b[1] - a[1]).slice(0, 5);
+})();
+
+const focuses = domainFocus.map((focus) => readable(focus.label));
+
+/** What there is to know at a glance, lying about on the bio. */
+const FACTS: Disc[] = [
+  {
+    label: personalInfo.location,
+    value: personalInfo.timezone,
+    wide: { size: 0.19, x: 0.88, y: 0.24 },
+    narrow: { size: 0.42, x: 0.76, y: 0.14 },
+    solid: true,
+    face: <Clock zone={personalInfo.timezone} />,
+  },
+  {
+    label: 'Currently',
+    value: focuses.join(', '),
+    wide: { size: 0.17, x: 0.68, y: 0.7 },
+    narrow: { size: 0.4, x: 0.22, y: 0.46 },
+    face: <SlotCycle items={focuses} className="text-[0.74em]" />,
+  },
+  {
+    label: 'Availability',
+    value: 'Open to roles',
+    wide: { size: 0.135, x: 0.92, y: 0.78 },
+    narrow: { size: 0.34, x: 0.82, y: 0.68 },
+    solid: true,
+    face: (
+      <>
+        <span className="mx-auto mb-[0.6em] block h-[0.6em] w-[0.6em] animate-pulse rounded-full bg-accent" />
+        Open to roles
+      </>
+    ),
+  },
+  {
+    label: 'Role',
+    value: personalInfo.role,
+    wide: { size: 0.115, x: 0.4, y: 0.4 },
+    narrow: { size: 0.3, x: 0.2, y: 0.88 },
+  },
+];
 
 const HomePage = () => (
   <main className="w-full">
-    {/* ── HERO ─────────────────────────────────────────────────────────
-        Typographic, not pictorial. The headline arrives line by line from
-        beneath its own mask, and the focus line
-        keeps rewriting, so the section is never entirely still. */}
-    <Section theme="dark" className="flex min-h-[100svh] flex-col justify-end pb-14 pt-32">
-      <Shell>
-        <Kicker>
-          {`${personalInfo.role} — ${personalInfo.location}`}
-        </Kicker>
+    <Hero />
 
-        <LineReveal
-          as="h1"
-          text={HERO}
-          delay={0.1}
-          stagger={0.06}
-          className="display mt-10 text-[clamp(2.75rem,9vw,8.5rem)]"
-        />
-
-        <div className="mt-14 grid grid-cols-1 gap-10 border-t border-line pt-10 lg:grid-cols-12">
-          <Reveal delay={0.12} className="lg:col-span-5">
-            <p className="max-w-md text-[15px] leading-relaxed text-muted">
-              Computer Science undergraduate at BITS Pilani. I take a problem end to end — raw
-              data through to a recommendation, or a schema through to deployment.
-            </p>
-
-            <p className="kicker mt-6 flex items-center gap-2">
-              <span>Currently</span>
-              <SlotCycle
-                items={domainFocus.map((focus) => readable(focus.label))}
-                className="text-fg"
-              />
-            </p>
-          </Reveal>
-
-          <Reveal delay={0.18} className="lg:col-span-4">
-            <dl className="space-y-3">
-              {[
-                ['Projects', pad(projects.length)],
-                ['Credentials', pad(certificates.length)],
-                ['Availability', 'Open to roles'],
-              ].map(([label, value]) => (
-                <div key={label} className="flex items-baseline justify-between gap-6">
-                  <dt className="kicker">{label}</dt>
-                  <dd className="tabular font-mono-accent text-sm">{value}</dd>
-                </div>
-              ))}
-            </dl>
-          </Reveal>
-
-          <Reveal delay={0.24} className="lg:col-span-3 lg:justify-self-end">
-            <div className="flex flex-wrap gap-3">
-              <ButtonLink to="/projects">Selected work</ButtonLink>
-            </div>
-          </Reveal>
-        </div>
-      </Shell>
-    </Section>
-
-    {/* ── STACK STRIP + SELECTED WORKS ─────────────────────────────────
-        The reference runs a draggable client-logo carousel here; the
-        portfolio equivalent is the toolchain, and it is draggable for the
-        same reason: a strip that answers the pointer earns a second look
-        at something most visitors would otherwise scroll straight past. */}
+    {/* ── SELECTED WORKS ─────────────────────────────────────────────── */}
     <Section theme="light">
-      <div className="border-b border-line py-7">
-        <DragMarquee>
-          {devTools.map((tool) => (
-            <span
-              key={tool}
-              className="flex items-center gap-10 whitespace-nowrap px-10 font-mono-accent text-sm uppercase tracking-[0.1em] text-muted"
-            >
-              {readable(tool)}
-              <span className="opacity-30">/</span>
-            </span>
-          ))}
-        </DragMarquee>
-      </div>
-
-      <Shell className="py-24 md:py-32">
+      <Shell className="pb-16 pt-24 md:pb-24 md:pt-36">
         <SectionHead
           index="01"
           label="Selected works"
           title="Things I have shipped"
           aside={`${pad(SELECTED.length)} of ${pad(projects.length)}`}
         />
+      </Shell>
+    </Section>
 
-        <div className="mt-16 grid grid-cols-1 gap-px overflow-hidden border border-line bg-line md:grid-cols-2">
-          {SELECTED.map((project, index) => {
-            const live = Boolean(project.demoUrl && project.demoUrl !== '#');
-            const target = live
-              ? project.demoUrl
-              : project.sourceUrl && project.sourceUrl !== '#'
-                ? project.sourceUrl
-                : null;
+    <ProjectCube items={SELECTED} total={projects.length} />
 
-            const body = (
-              <>
-                <div className="flex items-baseline justify-between gap-4">
-                  <span className="kicker tabular">{pad(index + 1)}</span>
-                  <span className="kicker">{readable(project.status)}</span>
-                </div>
+    {/* ── SKILLS + FEATURED CREDENTIAL ─────────────────────────────────── */}
+    <Section theme="dark">
+      <SkillTunnel />
 
-                <h3 className="display mt-8 text-[clamp(1.5rem,3vw,2.25rem)]">
-                  {readable(project.title)}
-                </h3>
+      {/* One credential, given the weight an award would get: it hangs there
+          on its own strap, and can be taken hold of. */}
+      <Lanyard
+        print={`${certificates.length} CREDENTIALS • ${personalInfo.name.toUpperCase()} • `}
+        front={
+          <>
+            <span className="flex items-center gap-2.5 text-xs font-medium lg:text-sm">
+              <img src={HEADLINE_CERT.logo1} alt="" className="h-6 w-6 rounded-md object-contain" />
+              {HEADLINE_CERT.issuer1}
+            </span>
+            {HEADLINE_CERT.image && (
+              <img
+                src={smallCopy(HEADLINE_CERT.image)}
+                onError={fullSize(HEADLINE_CERT.image)}
+                alt={`${HEADLINE_CERT.title} certificate`}
+                draggable={false}
+                className="mt-3 w-full rounded-xl"
+              />
+            )}
+            <span className="display mt-4 text-[1.35rem] !leading-none lg:mt-5 lg:text-[1.8rem]">{personalInfo.name}</span>
+            <span className="kicker mt-2 !text-[0.5625rem] lg:!text-[0.625rem]">{HEADLINE_CERT.date}</span>
+            {/* A barcode made of the credential's own number. */}
+            <span className="mt-auto flex h-6 items-stretch gap-[2px] lg:h-9">
+              {[...HEADLINE_CERT.id].map((digit, index) => (
+                <span key={index} className="bg-fg" style={{ flexGrow: (parseInt(digit, 36) % 4) + 1, opacity: index % 2 === 0 ? 1 : 0 }} />
+              ))}
+            </span>
+          </>
+        }
+        back={
+          <>
+            <span className="display text-[5.5rem] !leading-[0.8] lg:text-[8rem]">{certificates.length}</span>
+            <span className="kicker mt-4">Credentials</span>
+            <span className="mt-auto block divide-y divide-fg/15 border-t border-fg/15">
+              {ISSUERS.map(([name, many]) => (
+                <span key={name} className="flex justify-between py-2 text-xs lg:py-2.5 lg:text-sm">
+                  {name}
+                  <span className="tabular opacity-60">{many}</span>
+                </span>
+              ))}
+            </span>
+          </>
+        }
+      >
+        <Kicker>Featured credential</Kicker>
+        <LineReveal
+          as="h2"
+          text={HEADLINE_CERT.title}
+          className="display mt-8 text-[clamp(2.75rem,7vw,6.75rem)] !leading-[0.92]"
+        />
+        <Reveal delay={0.15}>
+          <p className="mt-8 text-lg text-muted">
+            {HEADLINE_CERT.issuer1} — {HEADLINE_CERT.date}
+          </p>
 
-                <p className="mt-5 line-clamp-3 max-w-md text-sm leading-relaxed text-muted">
-                  {project.description}
-                </p>
-
-                <div className="mt-auto flex flex-wrap items-center gap-x-3 gap-y-2 pt-10">
-                  {project.tags.slice(0, 3).map((tag) => (
-                    <span key={tag} className="kicker">
-                      {readable(tag)}
-                    </span>
-                  ))}
-                  {target && (
-                    <span
-                      aria-hidden="true"
-                      className="ml-auto transition-transform duration-300 group-hover:-translate-y-0.5 group-hover:translate-x-0.5"
-                    >
-                      ↗
-                    </span>
-                  )}
-                </div>
-              </>
-            );
-
-            // flip-hover swaps the band's own tokens under the pointer, so
-            // the whole cell turns inside out — the same inversion the
-            // footer performs with a brush, done here with a hover.
-            const shell = 'group flip-hover flex min-h-[19rem] flex-col bg-bg p-8 sm:p-10';
-
-            return target ? (
-              <a
-                key={project.id}
-                href={target}
-                target="_blank"
-                rel="noopener noreferrer"
-                data-mouse-content={live ? 'Open live' : 'Read the source'}
-                className={shell}
+          <div className="mt-10 flex flex-wrap gap-3">
+            <a
+              href={HEADLINE_CERT.link}
+              target="_blank"
+              rel="noopener noreferrer"
+              data-mouse-content={`Verify with ${HEADLINE_CERT.issuer1}`}
+              className="group btn"
+            >
+              Verify credential
+              <span
+                aria-hidden="true"
+                className="transition-transform duration-300 group-hover:translate-x-1"
               >
-                {body}
-              </a>
-            ) : (
-              <div key={project.id} className={shell}>
-                {body}
-              </div>
-            );
-          })}
-        </div>
-
-        <Reveal>
-          <div className="mt-12 flex flex-wrap items-center justify-between gap-6">
-            <p className="text-sm text-muted">
-              {pad(projects.length - SELECTED.length)} more in the full index.
-            </p>
-            <ButtonLink to="/projects" tone="ghost">
-              View all work
+                →
+              </span>
+            </a>
+            <ButtonLink to="/certificates" tone="ghost">
+              All credentials
             </ButtonLink>
           </div>
         </Reveal>
-      </Shell>
+      </Lanyard>
     </Section>
 
-    {/* ── FOCUS + FEATURED CREDENTIAL ──────────────────────────────────
-        The reference gives its three service pillars a dark band, then
-        follows with a single award brag. Same shape, different content. */}
-    <Section theme="dark">
-      <Shell className="py-24 md:py-32">
-        <SectionHead index="02" label="Focus" title="Where I work" />
+    {/* ── PROFILE ──────────────────────────────────────────────────────── */}
+    <Section theme="light" className="overflow-hidden">
+      <Shell className="py-24 md:py-36">
+        <Kicker>Profile</Kicker>
+        <FlowText
+          text={personalInfo.bio}
+          discs={FACTS}
+          className="mt-10 text-[clamp(1.3rem,2.7vw,2.5rem)] leading-[1.34] tracking-[-0.02em]"
+        />
 
-        <div className="mt-16 grid grid-cols-1 gap-px overflow-hidden border border-line bg-line md:grid-cols-3">
-          {domainFocus.map((focus, index) => (
-            <Reveal key={focus.label} delay={index * 0.08} className="bg-bg">
-              <div className="group h-full p-8 sm:p-10">
-                <span className="kicker tabular">{pad(index + 1)}</span>
-                <h3 className="mt-8 text-xl leading-snug">
-                  {readable(focus.label)}
-                </h3>
-                <span
-                  aria-hidden="true"
-                  className="mt-10 block h-px w-12 bg-fg transition-all duration-500 ease-entrance group-hover:w-full"
-                />
-              </div>
-            </Reveal>
-          ))}
-        </div>
-      </Shell>
-
-      {/* Single featured credential, given the weight the reference gives
-          its award — including the scrubbed grow-into-the-page treatment
-          it uses on hero media. */}
-      <Shell className="pb-24 md:pb-32">
-        <div className="grid grid-cols-1 items-center gap-10 border-t border-line pt-16 lg:grid-cols-12">
-          <div className="lg:col-span-7">
-            <Kicker>
-              Featured credential
-            </Kicker>
-
-            <LineReveal
-              as="h2"
-              text={HEADLINE_CERT.title}
-              className="display mt-8 text-[clamp(1.75rem,4.5vw,3.25rem)]"
-            />
-
-            <Reveal delay={0.15}>
-              <p className="mt-6 text-sm text-muted">
-                {HEADLINE_CERT.issuer} — {HEADLINE_CERT.date}
-              </p>
-
-              <div className="mt-10 flex flex-wrap gap-3">
-                <a
-                  href={HEADLINE_CERT.link}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  data-mouse-content="Check it on Coursera"
-                  className="group btn"
-                >
-                  Verify credential
-                  <span
-                    aria-hidden="true"
-                    className="transition-transform duration-300 group-hover:translate-x-1"
-                  >
-                    →
-                  </span>
-                </a>
-                <ButtonLink to="/certificates" tone="ghost">
-                  All credentials
-                </ButtonLink>
-              </div>
-            </Reveal>
-          </div>
-
-          {HEADLINE_CERT.image && (
-            <div className="lg:col-span-4 lg:col-start-9">
-              <ScrollExpand>
-                <a
-                  href={HEADLINE_CERT.link}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  data-mouse-content="View certificate"
-                  className="block overflow-hidden bg-fg/[0.04]"
-                >
-                  <img
-                    src={HEADLINE_CERT.image}
-                    alt={`${HEADLINE_CERT.title} certificate`}
-                    loading="lazy"
-                    className="w-full transition-transform duration-700 hover:scale-[1.02]"
-                  />
-                </a>
-              </ScrollExpand>
-            </div>
-          )}
-        </div>
-      </Shell>
-    </Section>
-
-    {/* ── PROFILE + FAQ ────────────────────────────────────────────────── */}
-    <Section theme="light">
-      <Shell className="py-24 md:py-32">
-        <div className="grid grid-cols-1 gap-10 lg:grid-cols-12 lg:gap-8">
-          <Reveal className="lg:col-span-7">
-            <Kicker>
-              Profile
-            </Kicker>
-            <p className="mt-8 text-[17px] leading-[1.75] sm:text-xl">{personalInfo.bio}</p>
-
-            <div className="mt-10 flex flex-wrap gap-3">
-              <ButtonLink to="/about" tone="ghost">
-                About me
-              </ButtonLink>
-              <ButtonLink to="/experience" tone="ghost">
-                Experience
-              </ButtonLink>
-            </div>
-          </Reveal>
-
-          <Reveal delay={0.1} className="lg:col-span-4 lg:col-start-9">
-            <dl className="divide-y divide-line border-y border-line">
-              {[
-                ['Role', personalInfo.role],
-                ['Location', personalInfo.location],
-                ['Timezone', personalInfo.timezone],
-              ].map(([label, value]) => (
-                <div key={label} className="flex items-baseline justify-between gap-6 py-4">
-                  <dt className="kicker">{label}</dt>
-                  <dd className="text-sm">{value}</dd>
-                </div>
-              ))}
-            </dl>
-
-            <Link
-              to="/contact"
-              data-mouse-content="Send a message"
-              className="link-grow mt-8 inline-block text-sm"
-            >
-              {personalInfo.email}
-            </Link>
-          </Reveal>
-        </div>
-
-        <div className="mt-24 md:mt-32">
-          <Faq />
+        <div className="mt-12 flex flex-wrap items-center gap-3">
+          <ButtonLink to="/about" tone="ghost">
+            About me
+          </ButtonLink>
+          <ButtonLink to="/experience" tone="ghost">
+            Experience
+          </ButtonLink>
+          <Link
+            to="/contact"
+            data-mouse-content="Send a message"
+            className="link-grow mt-2 text-lg sm:ml-auto sm:mt-0 sm:text-xl touch:py-2"
+          >
+            {personalInfo.email}
+          </Link>
         </div>
       </Shell>
     </Section>

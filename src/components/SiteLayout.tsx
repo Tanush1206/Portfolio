@@ -1,3 +1,4 @@
+import { Suspense } from 'react';
 import { Outlet } from 'react-router-dom';
 import MouseFollower from './fx/MouseFollower';
 import RouteFade from './fx/RouteFade';
@@ -16,13 +17,16 @@ import SiteHeader from './SiteHeader';
  * element anywhere in the tree can drive it by carrying data-mouse-content,
  * which keeps the effect out of the components that use it.
  */
-const SiteLayout = () => (
+const SiteLayout = ({ footer = true }: { footer?: boolean }) => (
   <div className="relative min-h-[100svh]">
     <SiteHeader />
     <RouteFade>
-      <Outlet />
+      {/* Holds the footer off the screen while the page itself arrives. */}
+      <Suspense fallback={<div className="min-h-[110svh]" />}>
+        <Outlet />
+      </Suspense>
     </RouteFade>
-    <SiteFooter />
+    {footer && <SiteFooter />}
     <MouseFollower />
   </div>
 );

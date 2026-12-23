@@ -1,9 +1,10 @@
-import { useEffect, useLayoutEffect, useState } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { Link, useLocation } from 'react-router-dom';
 import { personalInfo } from '../data/personal';
 import type { Theme } from './ui';
 
 const NAV = [
+  { label: 'Home', to: '/home' },
   { label: 'Work', to: '/projects' },
   { label: 'Skills', to: '/skills' },
   { label: 'Certificates', to: '/certificates' },
@@ -74,6 +75,8 @@ const useThemeUnderHeader = (): Theme => {
     probe();
     window.addEventListener('scroll', schedule, { passive: true });
     window.addEventListener('resize', schedule);
+    // Sent by a band that changes its own theme without the page moving.
+    window.addEventListener('bandchange', schedule);
 
     // Bands move when content above them changes height — a webfont
     // landing, an image decoding, a reveal running. Watching the document
@@ -84,6 +87,7 @@ const useThemeUnderHeader = (): Theme => {
     return () => {
       window.removeEventListener('scroll', schedule);
       window.removeEventListener('resize', schedule);
+      window.removeEventListener('bandchange', schedule);
       observer.disconnect();
       if (frame !== 0) cancelAnimationFrame(frame);
     };
@@ -97,6 +101,8 @@ const SiteHeader = () => {
   const { pathname } = useLocation();
   const [open, setOpen] = useState(false);
   const [scrolled, setScrolled] = useState(false);
+  const menuRef = useRef<HTMLDivElement>(null);
+  const toggleRef = useRef<HTMLButtonElement>(null);
   const theme = useThemeUnderHeader();
 
   useEffect(() => setOpen(false), [pathname]);
@@ -116,12 +122,30 @@ const SiteHeader = () => {
   }, [open]);
 
   useEffect(() => {
-    if (!open) return undefined;
+    const menu = menuRef.current;
+    const toggle = toggleRef.current;
+    if (!open || !menu || !toggle) return undefined;
+    // While it is open the page behind it is out of reach.
+    const behind = [...(menu.parentElement?.children ?? [])].filter(
+      (node): node is HTMLElement => node instanceof HTMLElement && node !== menu,
+    );
+    behind.forEach((node) => (node.inert = true));
+    menu.querySelector('button')?.focus();
+
+    const close = () => setOpen(false);
     const onKey = (event: KeyboardEvent) => {
-      if (event.key === 'Escape') setOpen(false);
+      if (event.key === 'Escape') close();
     };
     window.addEventListener('keydown', onKey);
-    return () => window.removeEventListener('keydown', onKey);
+    // A tablet turned on its side has the full bar, and no menu to close.
+    const wide = window.matchMedia('(min-width: 1024px)');
+    wide.addEventListener('change', close);
+    return () => {
+      window.removeEventListener('keydown', onKey);
+      wide.removeEventListener('change', close);
+      behind.forEach((node) => (node.inert = false));
+      toggle.focus({ preventScroll: true });
+    };
   }, [open]);
 
   return (
@@ -139,7 +163,7 @@ const SiteHeader = () => {
           <Link
             to="/"
             data-mouse-content="Back to the start"
-            className="text-[15px] font-medium tracking-tight"
+            className="flex h-11 items-center text-[0.9375rem] font-medium tracking-tight"
           >
             {personalInfo.name}
           </Link>
@@ -150,8 +174,10 @@ const SiteHeader = () => {
                 key={item.to}
                 to={item.to}
                 aria-current={pathname === item.to ? 'page' : undefined}
-                className={`link-grow text-sm transition-opacity duration-300 ${
-                  pathname === item.to ? 'opacity-100' : 'opacity-60 hover:opacity-100'
+                className={`text-sm transition-opacity duration-300 touch:py-3 ${
+                  pathname === item.to
+                    ? 'relative opacity-100 after:absolute after:inset-x-0 after:-bottom-1.5 touch:after:bottom-1.5 after:h-[3px] after:rounded-full after:bg-accent'
+                    : 'link-grow opacity-60 hover:opacity-100'
                 }`}
               >
                 {item.label}
@@ -160,16 +186,17 @@ const SiteHeader = () => {
           </nav>
 
           <div className="flex items-center gap-4">
-            <Link to="/contact" className="btn hidden !px-5 !py-2.5 !text-[13px] sm:inline-flex">
+            <Link to="/contact" className="btn btn-accent hidden !px-5 !py-2.5 !text-[0.8125rem] touch:!py-3 sm:inline-flex">
               Get in touch
             </Link>
 
             <button
+              ref={toggleRef}
               type="button"
               onClick={() => setOpen((value) => !value)}
               aria-expanded={open}
               aria-label={open ? 'Close menu' : 'Open menu'}
-              className="flex h-9 w-9 items-center justify-center lg:hidden"
+              className="-mr-3 flex h-11 w-11 items-center justify-center lg:hidden"
             >
               <span className="relative block h-3 w-5" aria-hidden="true">
                 <span
@@ -191,41 +218,44 @@ const SiteHeader = () => {
       {/* Mobile drawer. Rendered outside the header so its backdrop is not
           clipped by the bar's own stacking context. */}
       <div
+        ref={menuRef}
         data-theme="dark"
-        className={`section fixed inset-0 z-50 transition-opacity duration-300 ease-overlay lg:hidden ${
-          open ? 'opacity-100' : 'pointer-events-none opacity-0'
+        // Hidden, not only see-through, or the keyboard would still walk it.
+        className={`section !fixed inset-0 z-50 flex flex-col overflow-y-auto overscroll-contain duration-300 ease-overlay lg:hidden ${
+          open ? 'visible opacity-100 transition-opacity' : 'invisible opacity-0 transition-[opacity,visibility]'
         }`}
       >
-        <div className="flex h-[72px] items-center justify-between px-5 sm:px-8">
-          <span className="text-[15px] font-medium tracking-tight">{personalInfo.name}</span>
+        <div className="flex h-[72px] shrink-0 items-center justify-between px-5 sm:px-8">
+          <span className="text-[0.9375rem] font-medium tracking-tight">{personalInfo.name}</span>
           <button
             type="button"
             onClick={() => setOpen(false)}
             aria-label="Close menu"
-            className="kicker"
+            className="kicker -mr-3 h-11 px-3"
           >
             Close
           </button>
         </div>
 
-        <nav aria-label="Mobile" className="mt-6 px-5 sm:px-8">
-          {[{ label: 'Home', to: '/' }, ...NAV, { label: 'Contact', to: '/contact' }].map(
+        <nav aria-label="Mobile" className="mt-6 px-5 sm:px-8 low:mt-0 low:grid low:grid-cols-2 low:gap-x-8">
+          {[...NAV, { label: 'Contact', to: '/contact' }].map(
             (item, index) => (
               <Link
                 key={item.to}
                 to={item.to}
-                className="flex items-baseline gap-5 border-b border-line py-5"
+                aria-current={pathname === item.to ? 'page' : undefined}
+                className="flex items-baseline gap-5 border-b border-line py-[clamp(0.75rem,2.1svh,1.25rem)]"
               >
-                <span className="kicker tabular">
+                <span className={`kicker tabular ${pathname === item.to ? '!text-accent' : ''}`}>
                   {String(index + 1).padStart(2, '0')}
                 </span>
-                <span className="display text-[clamp(1.75rem,8vw,2.5rem)]">{item.label}</span>
+                <span className="display text-[clamp(1.75rem,min(8vw,5svh),2.5rem)]">{item.label}</span>
               </Link>
             ),
           )}
         </nav>
 
-        <p className="kicker absolute bottom-8 left-5 sm:left-8">
+        <p className="kicker mt-auto px-5 py-8 sm:px-8">
           {personalInfo.location} — {personalInfo.timezone}
         </p>
       </div>
