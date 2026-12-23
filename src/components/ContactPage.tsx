@@ -1,7 +1,12 @@
-import React, { useRef, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import emailjs from '@emailjs/browser';
 import { personalInfo } from '../data/personal';
-import { ButtonAnchor, Kicker, PageHead, Reveal, Section, Shell } from './ui';
+import Faq from './Faq';
+import LineReveal from './fx/LineReveal';
+import PaperPlane from './fx/PaperPlane';
+import Postcard, { Stamp } from './fx/Postcard';
+import { ButtonAnchor, Kicker, Reveal, Section, Shell } from './ui';
+import { usePrefersReducedMotion } from './usePrefersReducedMotion';
 
 // ─────────────────────────────────────────────
 // EMAILJS CONFIG — the same account the deployed site sends through.
@@ -38,37 +43,78 @@ const CHANNELS = [
   { label: 'X', value: '@tanush65556130', href: personalInfo.twitter },
 ];
 
+/** The writing side of the card is up, being sent, stamped, or in the post. */
+type Stage = 'writing' | 'sending' | 'stamped' | 'gone';
+
+const NOTE = 'Sent. I will get back to you shortly.';
+
 const ContactPage = () => {
   const [form, setForm] = useState<Fields>(EMPTY);
   const [errors, setErrors] = useState<FieldErrors>({});
-  const [status, setStatus] = useState<'idle' | 'sending' | 'success' | 'error'>('idle');
-  const [errorMessage, setErrorMessage] = useState('');
+  const [stage, setStage] = useState<Stage>('writing');
+  const [notice, setNotice] = useState<{ bad: boolean; text: string } | null>(null);
+  const [over, setOver] = useState(false);
+  const [plane, setPlane] = useState<{ x: number; y: number } | null>(null);
   const openedAt = useRef(Date.now());
+  const cardRef = useRef<HTMLDivElement>(null);
+  const timer = useRef(0);
+  const reduced = usePrefersReducedMotion();
+
+  useEffect(() => () => window.clearTimeout(timer.current), []);
+
+  /** Postmarked, then folded into a plane, and a clean card takes its place. */
+  const post = () => {
+    setErrors({});
+    setNotice({ bad: false, text: NOTE });
+    if (reduced) {
+      setForm(EMPTY);
+      setStage('writing');
+      return;
+    }
+    setStage('stamped');
+    timer.current = window.setTimeout(() => {
+      const card = cardRef.current?.getBoundingClientRect();
+      setStage('gone');
+      if (card) setPlane({ x: card.left + card.width / 2, y: card.top + card.height / 2 });
+    }, 1000);
+  };
+
+  const landed = () => {
+    setPlane(null);
+    setForm(EMPTY);
+    setStage('writing');
+  };
 
   const handleChange = (event: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) => {
     const { name, value } = event.target;
     setForm((prev) => ({ ...prev, [name]: value }));
+    setNotice(null);
     // Clear a field's error as soon as the visitor starts correcting it.
     setErrors((prev) => (prev[name as keyof Fields] ? { ...prev, [name]: undefined } : prev));
   };
 
-  const handleSubmit = async (event: React.FormEvent) => {
+  const handleSubmit = async (event: React.FormEvent<HTMLFormElement>) => {
     event.preventDefault();
+    if (stage !== 'writing') return;
 
     // Silently drop obvious bots: a filled honeypot, or a form completed
     // faster than any human could read it.
-    const trap = new FormData(event.target as HTMLFormElement).get(HONEYPOT);
+    const trap = new FormData(event.currentTarget).get(HONEYPOT);
     if (trap || Date.now() - openedAt.current < MIN_FILL_MS) {
-      setStatus('success');
-      setForm(EMPTY);
+      post();
       return;
     }
 
     const nextErrors = validate(form);
     setErrors(nextErrors);
-    if (Object.keys(nextErrors).length > 0) return;
+    const first = (['message', 'name', 'email'] as const).find((field) => nextErrors[field]);
+    if (first) {
+      document.getElementById(first)?.focus();
+      return;
+    }
 
-    setStatus('sending');
+    setStage('sending');
+    setNotice(null);
 
     try {
       await emailjs.send(
@@ -83,174 +129,159 @@ const ContactPage = () => {
         },
         EMAILJS_PUBLIC_KEY,
       );
-
-      setStatus('success');
-      setForm(EMPTY);
-      setErrors({});
-      window.setTimeout(() => setStatus('idle'), 6000);
+      post();
     } catch (error) {
       // Say what actually went wrong rather than always blaming config — a
       // visitor hitting a network blip should be told to retry.
       const text = (error as { text?: string })?.text;
       const offline = typeof navigator !== 'undefined' && !navigator.onLine;
-      setErrorMessage(
-        offline
+      setNotice({
+        bad: true,
+        text: offline
           ? 'No network connection. Reconnect and try again.'
           : text || 'The mail gateway rejected the message. Please retry, or email me directly.',
-      );
-      setStatus('error');
+      });
+      setStage('writing');
     }
   };
 
-  const fieldClass = (field: keyof Fields) =>
-    `w-full border-b bg-transparent py-3 text-[15px] outline-none transition-colors duration-300 placeholder:text-muted/60 ${
-      errors[field] ? 'border-red-400' : 'border-line focus:border-fg'
-    }`;
+  /** What every field on the card has in common. */
+  const field = (name: keyof Fields) => ({
+    id: name,
+    name,
+    value: form[name],
+    onChange: handleChange,
+    'aria-invalid': Boolean(errors[name]),
+    'aria-describedby': errors[name] ? `${name}-error` : undefined,
+    className: 'postcard-line font-chalk',
+  });
+  const problem = (name: keyof Fields) =>
+    errors[name] && (
+      <p id={`${name}-error`} className="mt-1.5 text-xs text-red-700">
+        {errors[name]}
+      </p>
+    );
 
   return (
     <main className="w-full">
-      <Section theme="dark" className="pb-24 md:pb-32">
-        <PageHead
-          index="06"
-          label={`${personalInfo.location} — ${personalInfo.timezone}`}
-          title="Get in touch"
-          lede={personalInfo.statusText}
-        />
+      <Section theme="dark" className="overflow-hidden bg-[radial-gradient(60rem_44rem_at_68%_46%,#37373e,transparent)]">
+        <Shell className="grid grid-cols-1 gap-y-12 pb-24 pt-32 lg:landscape:min-h-[100svh] lg:landscape:grid-cols-12 lg:landscape:items-center lg:landscape:gap-x-12 lg:landscape:pb-16 lg:landscape:pt-28">
+          <div className="lg:landscape:col-span-4">
+            <Kicker>
+              <span className="tabular mr-3 opacity-60">06</span>
+              {personalInfo.location} — {personalInfo.timezone}
+            </Kicker>
+            <LineReveal
+              as="h1"
+              text="Get in touch"
+              immediate
+              delay={0.08}
+              className="display mt-6 text-[clamp(2.75rem,9vw,5rem)] lg:landscape:text-[clamp(3rem,5.4vw,5.5rem)]"
+            />
+            <Reveal immediate delay={0.2}>
+              <p className="mt-6 max-w-md text-[0.9375rem] leading-relaxed text-muted sm:text-base">{personalInfo.statusText}</p>
+            </Reveal>
+          </div>
 
-        <Shell className="mt-20">
-          <div className="grid grid-cols-1 gap-16 lg:grid-cols-12 lg:gap-8">
-            <Reveal className="lg:col-span-7">
-              <form onSubmit={handleSubmit} noValidate className="relative">
-                <div
-                  aria-hidden="true"
-                  className="absolute left-[-9999px] h-px w-px overflow-hidden"
-                >
+          <div ref={cardRef} className="relative lg:landscape:col-span-8 lg:landscape:row-span-2">
+            {stage === 'gone' && (
+              <p aria-hidden="true" className="absolute inset-0 grid animate-fade-rise place-items-center text-center font-chalk text-[clamp(1.75rem,4vw,3rem)]">
+                {NOTE}
+              </p>
+            )}
+            <Postcard over={over} gone={stage === 'gone'}>
+              <form
+                data-theme="light"
+                onSubmit={handleSubmit}
+                noValidate
+                className="grid grid-cols-1 gap-x-8 rounded-[0.35rem] bg-bg p-5 text-fg sm:min-h-[30rem] sm:grid-cols-[1.15fr_1fr] sm:grid-rows-[auto_1fr] sm:p-8 lg:min-h-[33rem] lg:gap-x-10 lg:p-10"
+              >
+                <div aria-hidden="true" className="absolute left-[-9999px] h-px w-px overflow-hidden">
                   <label htmlFor={HONEYPOT}>Company website</label>
-                  <input
-                    id={HONEYPOT}
-                    name={HONEYPOT}
-                    type="text"
-                    tabIndex={-1}
-                    autoComplete="off"
-                  />
+                  <input id={HONEYPOT} name={HONEYPOT} type="text" tabIndex={-1} autoComplete="off" />
                 </div>
 
-                <div className="grid grid-cols-1 gap-8 sm:grid-cols-2">
-                  <div>
-                    <label htmlFor="name" className="kicker mb-2 block">
-                      Your name
-                    </label>
-                    <input
-                      id="name"
-                      name="name"
-                      type="text"
-                      value={form.name}
-                      onChange={handleChange}
-                      placeholder="Jane Doe"
-                      aria-invalid={Boolean(errors.name)}
-                      aria-describedby={errors.name ? 'name-error' : undefined}
-                      className={fieldClass('name')}
-                    />
-                    {errors.name && (
-                      <p id="name-error" className="mt-2 text-xs text-red-400">
-                        {errors.name}
-                      </p>
-                    )}
-                  </div>
-
-                  <div>
-                    <label htmlFor="email" className="kicker mb-2 block">
-                      Your email
-                    </label>
-                    <input
-                      id="email"
-                      name="email"
-                      type="email"
-                      value={form.email}
-                      onChange={handleChange}
-                      placeholder="jane@company.com"
-                      aria-invalid={Boolean(errors.email)}
-                      aria-describedby={errors.email ? 'email-error' : undefined}
-                      className={fieldClass('email')}
-                    />
-                    {errors.email && (
-                      <p id="email-error" className="mt-2 text-xs text-red-400">
-                        {errors.email}
-                      </p>
-                    )}
-                  </div>
+                <div className="flex items-start justify-between gap-4 sm:col-start-2">
+                  <p className="font-chalk text-[clamp(1.15rem,6vw,1.5rem)] leading-9">
+                    <span className="kicker block !leading-6">To</span>
+                    {personalInfo.name}
+                    <br />
+                    {personalInfo.location}
+                  </p>
+                  <Stamp marked={stage === 'stamped'} />
                 </div>
 
-                <div className="mt-8">
-                  <label htmlFor="message" className="kicker mb-2 block">
+                <div className="mt-7 flex flex-col sm:col-start-1 sm:row-span-2 sm:row-start-1 sm:mt-0 sm:border-r sm:border-fg/20 sm:pr-8 lg:pr-10">
+                  <label htmlFor="message" className="kicker mb-2">
                     Message
                   </label>
-                  <textarea
-                    id="message"
-                    name="message"
-                    rows={6}
-                    value={form.message}
-                    onChange={handleChange}
-                    placeholder="What would you like to talk about?"
-                    aria-invalid={Boolean(errors.message)}
-                    aria-describedby={errors.message ? 'message-error' : undefined}
-                    className={`${fieldClass('message')} resize-y`}
-                  />
-                  {errors.message && (
-                    <p id="message-error" className="mt-2 text-xs text-red-400">
-                      {errors.message}
-                    </p>
-                  )}
+                  <textarea {...field('message')} rows={5} placeholder="What would you like to talk about?" className="postcard-line font-chalk sm:flex-1" />
+                  {problem('message')}
                 </div>
 
-                <div className="mt-10 flex flex-wrap items-center gap-6">
-                  <button type="submit" disabled={status === 'sending'} className="group btn">
-                    {status === 'sending' ? 'Sending…' : 'Send message'}
-                    <span
-                      aria-hidden="true"
-                      className="transition-transform duration-300 group-hover:translate-x-1"
-                    >
+                <div className="mt-7 flex flex-col gap-5 sm:col-start-2 sm:mt-6 sm:justify-end">
+                  <div>
+                    <label htmlFor="name" className="kicker">
+                      Your name
+                    </label>
+                    <input {...field('name')} type="text" autoComplete="name" placeholder="Jane Doe" />
+                    {problem('name')}
+                  </div>
+                  <div>
+                    <label htmlFor="email" className="kicker">
+                      Your email
+                    </label>
+                    <input {...field('email')} type="email" autoComplete="email" placeholder="jane@company.com" />
+                    {problem('email')}
+                  </div>
+                  <button type="submit" disabled={stage !== 'writing'} className="group btn mt-2 justify-center">
+                    {stage === 'sending' ? 'Sending…' : stage === 'stamped' ? 'Posted' : 'Post it'}
+                    <span aria-hidden="true" className="transition-transform duration-300 group-hover:translate-x-1">
                       →
                     </span>
                   </button>
-
-                  <p aria-live="polite" className="text-sm">
-                    {status === 'success' && <span>Sent. I will get back to you shortly.</span>}
-                    {status === 'error' && (
-                      <span className="text-red-400">{errorMessage}</span>
-                    )}
-                  </p>
                 </div>
               </form>
-            </Reveal>
+            </Postcard>
 
-            <Reveal delay={0.1} className="lg:col-span-4 lg:col-start-9">
-              <Kicker>Channels</Kicker>
-
-              <ul className="mt-8 border-t border-line">
-                {CHANNELS.map((channel) => (
-                  <li key={channel.label}>
-                    <a
-                      href={channel.href}
-                      target={channel.href.startsWith('mailto:') ? undefined : '_blank'}
-                      rel="noopener noreferrer"
-                      className="group flex items-baseline justify-between gap-4 border-b border-line py-4"
-                    >
-                      <span className="kicker">{channel.label}</span>
-                      <span className="truncate text-sm text-muted transition-colors duration-300 group-hover:text-fg">
-                        {channel.value}
-                      </span>
-                    </a>
-                  </li>
-                ))}
-              </ul>
-
-              <div className="mt-10 flex flex-wrap gap-3">
-                <ButtonAnchor href={personalInfo.resume}>Download résumé</ButtonAnchor>
-                <ButtonAnchor href={personalInfo.portfolio}>Download portfolio</ButtonAnchor>
-              </div>
-            </Reveal>
+            <div className="mt-6 flex min-h-[2.75rem] flex-wrap items-center justify-between gap-x-6 gap-y-2">
+              <p role="status" className={`text-sm ${notice?.bad ? 'text-red-400' : ''}`}>
+                {notice?.text}
+              </p>
+              <button type="button" aria-pressed={over} onClick={() => setOver((value) => !value)} className="kicker ml-auto py-3 hover:text-fg">
+                {over ? 'Turn back to write ↺' : 'See the picture ↻'}
+              </button>
+            </div>
           </div>
+
+          <Reveal delay={0.1} className="lg:landscape:col-span-4 lg:landscape:self-end">
+            <ul className="border-t border-line">
+              {CHANNELS.map((channel) => (
+                <li key={channel.label}>
+                  <a
+                    href={channel.href}
+                    target={channel.href.startsWith('mailto:') ? undefined : '_blank'}
+                    rel="noopener noreferrer"
+                    className="group flex items-baseline justify-between gap-4 border-b border-line py-3.5"
+                  >
+                    <span className="kicker">{channel.label}</span>
+                    <span className="truncate text-sm text-muted transition-colors duration-300 group-hover:text-fg">{channel.value}</span>
+                  </a>
+                </li>
+              ))}
+            </ul>
+            <div className="mt-6 flex flex-wrap gap-3">
+              <ButtonAnchor href={personalInfo.resume}>Résumé</ButtonAnchor>
+              <ButtonAnchor href={personalInfo.portfolio}>Portfolio PDF</ButtonAnchor>
+            </div>
+          </Reveal>
+        </Shell>
+        {plane && <PaperPlane from={plane} onGone={landed} />}
+      </Section>
+
+      <Section theme="light" className="py-24 md:py-32">
+        <Shell>
+          <Faq />
         </Shell>
       </Section>
     </main>

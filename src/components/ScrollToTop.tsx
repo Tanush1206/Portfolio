@@ -1,14 +1,14 @@
-import { useEffect } from 'react';
-import { useLocation } from 'react-router-dom';
+import { useLayoutEffect } from 'react';
+import type { Location } from 'react-router-dom';
 
 /**
- * Scrolls to the top of the page whenever the route changes.
- * Place this inside <Router> in App.tsx.
+ * Scrolls to the top of the page whenever the route on screen changes. That
+ * trails the address bar while the page wipe is closing, so it is passed in.
  */
-const ScrollToTop = () => {
-  const { pathname, hash } = useLocation();
+const ScrollToTop = ({ location }: { location: Location }) => {
+  const { pathname, hash } = location;
 
-  useEffect(() => {
+  useLayoutEffect(() => {
     // A hash means the visitor is deep-linking to a specific card, which
     // scrolls itself into view — jumping to the top would fight that.
     if (hash) return;

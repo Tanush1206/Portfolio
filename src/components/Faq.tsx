@@ -78,7 +78,7 @@ const Faq = () => {
                     onClick={() => setOpen(isOpen ? null : index)}
                     className="flex w-full items-start justify-between gap-6 py-6 text-left"
                   >
-                    <span className="text-[17px] leading-snug sm:text-lg">{item.q}</span>
+                    <span className="text-[1.0625rem] leading-snug sm:text-lg">{item.q}</span>
 
                     {/* A plus that rotates into a minus — one glyph, two states. */}
                     <span
@@ -106,7 +106,7 @@ const Faq = () => {
                   }`}
                 >
                   <div className="overflow-hidden">
-                    <p className="max-w-xl pb-7 text-[15px] leading-relaxed text-muted">
+                    <p className="max-w-xl pb-7 text-[0.9375rem] leading-relaxed text-muted">
                       {item.a}
                     </p>
                   </div>

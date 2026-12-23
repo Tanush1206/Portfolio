@@ -71,7 +71,7 @@ const ProjectCard = ({
 
         {/* Reserved on the wider breakpoints for the same reason: the
             shortest description here is 174 characters, the longest 946. */}
-        <p className="mt-6 max-w-3xl text-[15px] leading-[1.75] text-muted sm:min-h-[12em] md:min-h-[14.5em]">
+        <p className="mt-6 max-w-3xl text-[0.9375rem] leading-[1.75] text-muted sm:min-h-[12em] md:min-h-[14.5em]">
           {project.description}
         </p>
 

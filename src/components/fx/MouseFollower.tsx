@@ -42,7 +42,7 @@ const MouseFollower = () => {
     let current: Element | null = null;
 
     const frame = (now: number) => {
-      const dt = Math.min((now - previous) / 1000, 0.05);
+      const dt = Math.min(Math.max(now - previous, 0) / 1000, 0.05);
       previous = now;
       const k = 1 - Math.exp(-dt / TAU);
       eased.x += (target.x - eased.x) * k;

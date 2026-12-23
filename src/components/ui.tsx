@@ -51,20 +51,23 @@ export const Shell = ({
   </div>
 );
 
-/** Rises into place once, when scrolled to. */
+/** Rises into place once: when scrolled to, or on load if `immediate`. */
 export const Reveal = ({
   children,
   delay = 0,
   className = '',
+  immediate = false,
 }: {
   children: ReactNode;
   delay?: number;
   className?: string;
+  immediate?: boolean;
 }) => (
   <motion.div
     className={className}
     initial={{ opacity: 0, y: 20 }}
-    whileInView={{ opacity: 1, y: 0 }}
+    animate={immediate ? { opacity: 1, y: 0 } : undefined}
+    whileInView={immediate ? undefined : { opacity: 1, y: 0 }}
     viewport={{ once: true, margin: '-80px' }}
     transition={{ duration: 0.7, delay, ease: [0.16, 1, 0.3, 1] }}
   >
@@ -124,7 +127,7 @@ export const PageHead = ({
   title: string;
   lede?: string;
 }) => (
-  <Shell className="pt-36 md:pt-44">
+  <Shell className="pt-36 md:pt-44 low:pt-28">
     <Kicker>
       <span className="tabular mr-3 opacity-60">{index}</span>
       {label}
@@ -139,7 +142,7 @@ export const PageHead = ({
 
     {lede && (
       <Reveal delay={0.22}>
-        <p className="mt-10 max-w-2xl text-[15px] leading-relaxed text-muted sm:text-base">
+        <p className="mt-10 max-w-2xl text-[0.9375rem] leading-relaxed text-muted sm:text-base">
           {lede}
         </p>
       </Reveal>
@@ -168,12 +171,15 @@ export const ButtonLink = ({
   to,
   children,
   tone = 'solid',
+  drops = false,
 }: {
   to: string;
   children: ReactNode;
   tone?: 'solid' | 'ghost';
+  /** Falls with the rest of the hero when gravity is switched on. */
+  drops?: boolean;
 }) => (
-  <Link to={to} className={`group ${tone === 'solid' ? 'btn' : 'btn-ghost'}`}>
+  <Link to={to} data-drop={drops ? '' : undefined} className={`group ${tone === 'solid' ? 'btn' : 'btn-ghost'}`}>
     {children}
     <Arrow />
   </Link>
