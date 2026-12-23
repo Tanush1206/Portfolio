@@ -6,10 +6,32 @@ import delhi from './world/delhi.webp';
 import delhiTall from './world/delhi-tall.webp';
 import moonWide from './world/moon.webp';
 import moonTall from './world/moon-tall.webp';
+import { engine } from './world/engine';
 import { PLACES } from './world/places';
 import type { World } from './world/scene';
 import { ButtonLink } from './ui';
 import { usePrefersReducedMotion } from './usePrefersReducedMotion';
+
+const ROUND =
+  'pointer-events-auto relative grid h-16 w-16 shrink-0 place-items-center rounded-full border-[3px] border-[#1c1626] bg-[#fff6dd] text-[#1c1626] shadow-[0_5px_0_#1c1626] transition-transform duration-200 hover:-translate-y-1 active:translate-y-1 active:shadow-[0_1px_0_#1c1626]';
+
+/** The engine is on unless this visitor has ever switched it off. */
+const HUSHED = 'engine-off';
+const isHushed = () => {
+  try {
+    return localStorage.getItem(HUSHED) !== null;
+  } catch {
+    return false;
+  }
+};
+const hush = (on: boolean) => {
+  try {
+    if (on) localStorage.setItem(HUSHED, 'yes');
+    else localStorage.removeItem(HUSHED);
+  } catch {
+    // Then it is only forgotten by the next visit.
+  }
+};
 
 /**
  * The front door: a planet small enough to ride round, with him riding
@@ -30,6 +52,8 @@ const LandingPage = () => {
   const [state, setState] = useState<'loading' | 'ready' | 'flat'>('loading');
   const [moon, setMoon] = useState(false);
   const [peep, setPeep] = useState(0);
+  const [loud, setLoud] = useState(() => !isHushed());
+  const [kicked, setKicked] = useState(false);
   const reduced = usePrefersReducedMotion();
 
   useEffect(() => {
@@ -42,7 +66,14 @@ const LandingPage = () => {
       .then(({ createWorld }) =>
         gone
           ? null
-          : createWorld({ canvas, host, horn, still: reduced, links: linksRef.current.filter((link) => link !== null) }),
+          : createWorld({
+              canvas,
+              host,
+              horn,
+              still: reduced,
+              links: linksRef.current.filter((link) => link !== null),
+              onRide: engine.ride,
+            }),
       )
       .then((world) => {
         if (gone) {
@@ -79,6 +110,38 @@ const LandingPage = () => {
     // The bar reads the colour of whatever is under it.
     window.dispatchEvent(new Event('bandchange'));
   }, [moon, state]);
+
+  const kickStart = async () => {
+    setKicked(true);
+    // He pulls up for it, and is off again once it has caught.
+    worldRef.current?.linger(true);
+    await engine.start(() => worldRef.current?.kick()).catch((reason) => {
+      console.warn('The engine makes no sound.', reason);
+      setLoud(false);
+    });
+    worldRef.current?.linger(false);
+  };
+
+  const settled = state !== 'loading';
+  useEffect(() => {
+    if (!settled) return undefined;
+    if (!isHushed()) {
+      try {
+        engine.whenAllowed(() => void kickStart());
+      } catch (reason) {
+        console.warn('This browser cannot play the engine.', reason);
+        setLoud(false);
+      }
+    }
+    return () => engine.stop();
+  }, [settled]);
+
+  const toggle = () => {
+    setLoud(!loud);
+    hush(loud);
+    if (loud) engine.stop();
+    else void kickStart();
+  };
 
   return (
     <main className="w-full">
@@ -152,21 +215,56 @@ const LandingPage = () => {
           <div className="pointer-events-auto flex flex-wrap items-center gap-x-6 gap-y-3">
             <ButtonLink to="/home">Enter the site</ButtonLink>
             {state === 'ready' && !reduced && <p className="kicker hidden rounded-full bg-bg/80 px-4 py-2 !text-fg md:block">Scroll or drag to ride</p>}
+            {loud && (
+              <a href="/credits.txt" target="_blank" rel="noreferrer" className="kicker hidden rounded-full bg-bg/80 px-4 py-2 !text-fg lg:block">
+                Sound: a real 1970 Bullet
+              </a>
+            )}
           </div>
-          <button
-            type="button"
-            onClick={() => setMoon((value) => !value)}
-            data-mouse-content={moon ? 'Back to Delhi' : 'Go to the Moon'}
-            aria-label={moon ? 'Back to Delhi' : 'Go to the Moon'}
-            className="pointer-events-auto grid h-16 w-16 shrink-0 place-items-center rounded-full border-[3px] border-[#1c1626] bg-[#fff6dd] text-[#1c1626] shadow-[0_5px_0_#1c1626] transition-transform duration-200 hover:-translate-y-1 active:translate-y-1 active:shadow-[0_1px_0_#1c1626]"
-          >
-            {moon ? <Bike /> : <Crescent />}
-          </button>
+          <div className="flex flex-col gap-4 sm:flex-row">
+            {state !== 'loading' && (
+              <button
+                type="button"
+                onClick={toggle}
+                data-mouse-content={loud ? 'Sound off' : 'Sound on'}
+                aria-label="Engine sound"
+                aria-pressed={loud}
+                className={ROUND}
+              >
+                <Speaker on={loud} />
+                {loud && !kicked && (
+                  <span
+                    aria-hidden="true"
+                    className="peep"
+                    style={{ left: 'auto', right: '45%', top: '-62%', borderRadius: '1em 1em 0.1em 1em', animationDuration: '6s', animationDelay: '1.5s' }}
+                  >
+                    Tap anywhere to start me!
+                  </span>
+                )}
+              </button>
+            )}
+            <button
+              type="button"
+              onClick={() => setMoon((value) => !value)}
+              data-mouse-content={moon ? 'Back to Delhi' : 'Go to the Moon'}
+              aria-label={moon ? 'Back to Delhi' : 'Go to the Moon'}
+              className={ROUND}
+            >
+              {moon ? <Bike /> : <Crescent />}
+            </button>
+          </div>
         </div>
       </section>
     </main>
   );
 };
+
+const Speaker = ({ on }: { on: boolean }) => (
+  <svg viewBox="0 0 32 32" aria-hidden="true" className="h-9 w-9" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round">
+    <path d="M4 12.5h5.5L17 6.5v19l-7.5-6H4Z" fill={on ? '#e8452f' : '#ffffff'} />
+    {on ? <path d="M21 12.2a5.6 5.6 0 0 1 0 7.6M24.6 8.6a10.6 10.6 0 0 1 0 14.8" /> : <path d="m22 13 6 6M28 13l-6 6" />}
+  </svg>
+);
 
 const Crescent = () => (
   <svg viewBox="0 0 32 32" aria-hidden="true" className="h-9 w-9" stroke="currentColor" strokeWidth="2.4" strokeLinejoin="round">
