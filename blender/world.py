@@ -1,6 +1,6 @@
 """Everything on the landing page's little planet.
 
-  blender -b --python blender/world.py            writes public/world/world.bin
+  blender -b --python blender/world.py            writes src/components/world/world.bin
 """
 import math, os, random, sys
 import bpy
@@ -445,5 +445,5 @@ for i, ch_ in enumerate('TANUSH'):
     t = Model(f'n{i}')
     t.words((RED, YELLOW, GREEN, PINK, '#4a8cff', ORANGE)[i], ch_, 3.0, deep=.36, bevel=.06, res=5, inked=True)
 
-export(sys.argv[sys.argv.index('--') + 1] if '--' in sys.argv else os.path.join(HERE, '..', 'public', 'world', 'world.bin'))
+export(sys.argv[sys.argv.index('--') + 1] if '--' in sys.argv else os.path.join(HERE, '..', 'src', 'components', 'world', 'world.bin'))
 if 'save' in sys.argv: bpy.ops.wm.save_as_mainfile(filepath=os.path.join(HERE, 'world.blend'))

@@ -3,6 +3,8 @@ import { clamp, ease, smooth, whileSeen } from '../fx/whileSeen';
 import { R, ground, height } from './ground';
 import { CUT, bubble, colour, fronts, ink, loadModels, paint } from './kit';
 import type { Side } from './kit';
+// Through the bundler, so that a new world never meets the last one's code.
+import modelsUrl from './world.bin?url';
 import { PLACES } from './places';
 
 /** Where in the world he rides, and how far a full bubble reaches. */
@@ -43,7 +45,7 @@ export const createWorld = async ({
   /** Draw one picture and leave it there. */
   still: boolean;
 }): Promise<World> => {
-  const models = await loadModels('/world/world.bin');
+  const models = await loadModels(modelsUrl);
   const renderer = new THREE.WebGLRenderer({ canvas, antialias: true });
   renderer.shadowMap.enabled = true;
   renderer.shadowMap.type = THREE.PCFShadowMap;
