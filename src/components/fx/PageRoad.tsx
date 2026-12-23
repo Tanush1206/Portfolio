@@ -7,6 +7,7 @@ import ProjectGrid from '../ProjectGrid';
 import { ProjectLinks } from '../ProjectLinks';
 import { Shell } from '../ui';
 import { usePrefersReducedMotion } from '../usePrefersReducedMotion';
+import type { RoadCar, Spot } from './roadCar';
 import { clamp, ease, smooth } from './whileSeen';
 
 const readable = (value: string) => value.replace(/_/g, ' ');
@@ -21,9 +22,48 @@ const TIP = 0.75;
 /** Milliseconds without scrolling before the road stands up to be read. */
 const PAUSE = 320;
 
+/** With the car on it, the road waits for the pin to go in: as long as `PINNED` in roadCar.ts. */
+const PINNED = 470;
+
+/**
+ * Where there is room for the car on each panel: the gap above the title, to
+ * the right of the number, or under the words on the last one. A phone on its
+ * side has no such gap, but plenty beside the buttons.
+ */
+const parking = (panels: HTMLElement[], width: number, height: number): { size: number; spots: Spot[] } => {
+  const gaps = panels.map((panel) => {
+    const [over, under, buttons] = ['[data-over]', '[data-under]', '[data-buttons]'].map((name) =>
+      panel.querySelector<HTMLElement>(name),
+    );
+    const foot = panel.offsetTop + panel.offsetHeight;
+    const top = over ? foot - over.offsetTop - over.offsetHeight : panel.offsetHeight;
+    const bottom = under ? foot - under.offsetTop : 0;
+    const low = buttons ? foot - buttons.offsetTop - buttons.offsetHeight / 2 : top / 2;
+    return { top, bottom, low };
+  });
+  const room = Math.min(...gaps.map(({ top, bottom }) => top - bottom));
+  const tight = room < 90 && height < 500;
+  const size = tight ? Math.min(width * 0.13, 110) : clamp(Math.min(room * 1.15, width * 0.4, height * 0.33), 88, 340);
+  // Whatever sticks up from the page looks bigger, and further from the eye
+  // of the lens: `.road` in index.css, half way across and 26% up.
+  const swell = 1 + (size * 0.11) / (height * 0.62);
+  return {
+    size,
+    spots: gaps.map(({ top, bottom, low }) => {
+      const across = tight || top - bottom < size * 1.2;
+      return {
+        x: (width / 2 - Math.max(width * 0.07, 22) - size * (across ? 0.55 : 0.42)) / swell,
+        up: height * 0.26 + ((tight ? low : (top + bottom) / 2) - height * 0.26) / swell,
+        across,
+      };
+    }),
+  };
+};
+
 /**
  * Projects as a road. Scrolling drops the page flat and drives over it,
- * towards a sun that sets as you go. Stop, and the nearest project stands up
+ * towards a sun that sets as you go, with a small car in front. Stop, and it
+ * pulls up at the nearest project, a pin goes in, and the project stands up
  * straight and fills the screen until you move again.
  *
  * The panels are ordinary elements on one plane that CSS perspective lays
@@ -40,6 +80,7 @@ const PageRoad = ({ items }: { items: Project[] }) => {
   const duskRef = useRef<HTMLDivElement>(null);
   const hillsRef = useRef<HTMLDivElement>(null);
   const finishRef = useRef<HTMLLIElement>(null);
+  const canvasRef = useRef<HTMLCanvasElement>(null);
   const [travel, setTravel] = useState(0);
   const [open, setOpen] = useState<Project | null>(null);
   const { hash } = useLocation();
@@ -62,16 +103,20 @@ const PageRoad = ({ items }: { items: Project[] }) => {
   useEffect(() => {
     const band = bandRef.current;
     const plane = planeRef.current;
-    if (reduced || !band || !plane || travel === 0) return undefined;
+    const canvas = canvasRef.current;
+    if (reduced || !band || !plane || !canvas || travel === 0) return undefined;
 
     let raf = 0;
+    let car: RoadCar | null = null;
+    let gone = false;
     let previous = 0;
     let scrolledAt = -PAUSE;
     let tilt = 0;
     let shown = -1;
 
     /** Where each panel fills the screen, nearest first in the array. */
-    const stops = [...plane.querySelectorAll<HTMLElement>('[data-panel]')].map((panel) => ({
+    const panels = [...plane.querySelectorAll<HTMLElement>('[data-panel]')];
+    const stops = panels.map((panel) => ({
       at: plane.offsetHeight - panel.offsetTop - panel.offsetHeight,
       theme: panel.dataset.theme ?? 'light',
     }));
@@ -84,21 +129,22 @@ const PageRoad = ({ items }: { items: Project[] }) => {
       const screen = window.innerHeight;
       if (top > screen || top + band.offsetHeight < 0) return;
 
-      const gone = -top;
+      const passed = -top;
       const tip = screen * TIP;
-      const drive = clamp(gone - tip * 0.55, 0, travel);
+      const drive = clamp(passed - tip * 0.55, 0, travel);
       const stop = stops.reduce((best, next) =>
         Math.abs(next.at - drive) < Math.abs(best.at - drive) ? next : best,
       );
 
       // Scrolling lays the road down. Stopping stands the nearest project up
       // straight, full screen, and it stays that way until the next scroll.
-      const moving = now - scrolledAt < PAUSE;
+      const idle = now - scrolledAt;
+      const moving = idle < PAUSE;
       const place = moving ? drive : stop.at;
-      const lean = moving ? smooth(clamp(gone / tip)) : 0;
+      const lean = idle < (car ? PINNED : PAUSE) ? smooth(clamp(passed / tip)) : 0;
       shown = shown < 0 ? place : shown + (place - shown) * ease(dt, moving ? 0.07 : 0.16);
       tilt += (lean - tilt) * ease(dt, moving ? 0.14 : 0.2);
-      if (!moving && tilt < 0.0015) tilt = 0;
+      if (lean === 0 && tilt < 0.0015) tilt = 0;
       if (!moving && Math.abs(place - shown) < 0.4) shown = place;
 
       const progress = shown / travel;
@@ -119,7 +165,8 @@ const PageRoad = ({ items }: { items: Project[] }) => {
         window.dispatchEvent(new Event('bandchange'));
       }
 
-      if (moving || tilt !== 0 || shown !== place) raf = requestAnimationFrame(paint);
+      const driving = car?.drive({ dt, idle, shown, tilt, stop: stops.indexOf(stop) }) ?? false;
+      if (moving || driving || tilt !== 0 || shown !== place) raf = requestAnimationFrame(paint);
     };
     const wake = () => {
       if (raf !== 0) return;
@@ -131,12 +178,42 @@ const PageRoad = ({ items }: { items: Project[] }) => {
       wake();
     };
 
+    const lay = () => {
+      const { size, spots } = parking(panels, plane.offsetWidth, window.innerHeight);
+      car?.lay(size, stops.map(({ at }) => at), spots);
+      wake();
+    };
+    // Fetched when the road comes near. Without WebGL it is a road without a car.
+    const near = new IntersectionObserver(
+      ([entry]) => {
+        if (!entry.isIntersecting) return;
+        near.disconnect();
+        void import('./roadCar')
+          .then(({ createRoadCar }) => createRoadCar(canvas, canvas.parentElement as HTMLElement, TILT))
+          .then((made) => {
+            if (gone) return made.dispose();
+            car = made;
+            return lay();
+          })
+          .catch((reason) => console.warn('The road has no car.', reason));
+      },
+      { rootMargin: '150% 0px' },
+    );
+    near.observe(band);
+    // The titles take up different room once the fonts are in.
+    void document.fonts?.ready.then(() => {
+      if (!gone) lay();
+    });
+
     wake();
     window.addEventListener('scroll', onScroll, { passive: true });
-    window.addEventListener('resize', wake);
+    window.addEventListener('resize', lay);
     return () => {
+      gone = true;
+      near.disconnect();
+      car?.dispose();
       window.removeEventListener('scroll', onScroll);
-      window.removeEventListener('resize', wake);
+      window.removeEventListener('resize', lay);
       cancelAnimationFrame(raf);
     };
   }, [reduced, travel]);
@@ -232,16 +309,16 @@ const PageRoad = ({ items }: { items: Project[] }) => {
                       <span className="display tabular text-[clamp(4rem,min(17vw,26svh),14rem)] !leading-[0.75] low:text-[3rem]">
                         {pad(index + 1)}
                       </span>
-                      <span className="mt-2 text-right font-mono-accent text-[clamp(0.8rem,1.8vw,1.4rem)] uppercase tracking-[0.1em] text-muted">
+                      <span data-over="" className="mt-2 text-right font-mono-accent text-[clamp(0.8rem,1.8vw,1.4rem)] uppercase tracking-[0.1em] text-muted">
                         {readable(project.status)}
                       </span>
                     </div>
-                    <div className="mt-6 sm:mt-10 low:mt-4">
+                    <div data-under="" className="mt-6 sm:mt-10 low:mt-4">
                       <h3 className="display text-[clamp(2.1rem,min(7.2vw,11svh),5.9rem)] !font-semibold">{readable(project.title)}</h3>
                       <p className="mt-6 line-clamp-4 max-w-[46rem] text-[clamp(1.05rem,min(2.1vw,2.9svh),1.6rem)] leading-snug text-muted low:mt-3 low:line-clamp-2">
                         {pitch(project.description)}.
                       </p>
-                      <div className="mt-6 flex flex-wrap items-center gap-3 sm:mt-8 low:mt-4">
+                      <div data-buttons="" className="mt-6 flex flex-wrap items-center gap-3 sm:mt-8 low:mt-4">
                         <button type="button" onClick={() => setOpen(project)} className="btn">
                           Read the full story
                         </button>
@@ -270,9 +347,11 @@ const PageRoad = ({ items }: { items: Project[] }) => {
                 className="flex min-h-[100svh] flex-col items-center justify-center bg-bg px-6 py-16 text-center text-fg"
               >
                 <span className="font-mono-accent text-[clamp(0.8rem,1.8vw,1.4rem)] uppercase tracking-[0.1em] text-muted">
-                  Everything above is public
+                  Read the code
                 </span>
-                <span className="display mt-6 text-[clamp(3rem,11vw,9rem)] !font-semibold">GitHub profile ↗</span>
+                <span data-over="" className="display mt-6 text-[clamp(3rem,11vw,9rem)] !font-semibold">
+                  GitHub profile ↗
+                </span>
               </a>
             </li>
 
@@ -285,6 +364,7 @@ const PageRoad = ({ items }: { items: Project[] }) => {
             </li>
           </ol>
         </div>
+        <canvas ref={canvasRef} aria-hidden="true" className="pointer-events-none absolute inset-0 h-full w-full" />
       </div>
       <CaseStudy project={open} onClose={() => setOpen(null)} />
     </section>

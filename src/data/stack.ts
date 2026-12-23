@@ -65,6 +65,10 @@ export const stack: Skill[] = [
   { name: 'Copilot', kind: 'Tools', logo: 'githubcopilot', page: '#10151b', find: /\bcopilot\b/i },
 ];
 
+/** The ones the Skills page rolls past one by one. The list below them has the rest. */
+const LEADING = ['Python', 'SQL', 'scikit-learn', 'LightGBM', 'Whisper', 'ChromaDB', 'Power BI', 'FastAPI', 'Docker', 'Flutter'];
+export const leading = stack.filter(({ name }) => LEADING.includes(name));
+
 const readable = (value: string) => value.replace(/_/g, ' ');
 
 /** Where a skill shows up in the rest of the site, or null if only here. */

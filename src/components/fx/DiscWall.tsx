@@ -64,13 +64,17 @@ void main() {
   o = vec4(c, 1.);
 }`;
 
+/** Seconds each picture stays up when a block has several. */
+const EACH = 5.5;
+
 const BAYER = [0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5];
 
 /**
  * A wall of small discs, dark on one face and light on the other, that turn
  * over to make pictures: the way station and stadium boards used to. It stays
  * put while `children` scrolls over it, and shows the scene named by the
- * `data-beat` of whichever block is in the middle of the screen.
+ * `data-beat` of whichever block is in the middle of the screen, or goes
+ * round them if it names several. Anything marked `data-words` fades at the edges.
  *
  * The pointer turns over whatever it passes.
  */
@@ -110,7 +114,7 @@ const DiscWall = ({ title, children }: { title: string; children: ReactNode }) =
     gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.NEAREST);
 
     const blocks = [...band.querySelectorAll<HTMLElement>('[data-beat]')];
-    const words = blocks.map((block) => block.querySelector<HTMLElement>('[data-words]'));
+    const words = [...band.querySelectorAll<HTMLElement>('[data-words]')];
     const hand = { x: -999, y: -999, lastX: -999, lastY: -999 };
     let width = 0;
     let tall = 0;
@@ -202,6 +206,8 @@ const DiscWall = ({ title, children }: { title: string; children: ReactNode }) =
       board.words(title, Math.round(cols / 2), Math.round(rows * (SIDE.matches ? 0.44 : 0.34)) - Math.round(size * 3.5), size);
     };
 
+    let block = '';
+    let arrived = 0;
     let beat = '';
     let began = 0;
     let clock = 0;
@@ -214,23 +220,28 @@ const DiscWall = ({ title, children }: { title: string; children: ReactNode }) =
       const wide = SIDE.matches;
       // Read every block before moving any words.
       const boxes = blocks.map((block) => block.getBoundingClientRect());
-      const texts = words.map((node) => node?.getBoundingClientRect());
+      const texts = words.map((node) => node.getBoundingClientRect());
       boxes.forEach((box, n) => {
         if (box.top <= centre) now = blocks[n].dataset.beat ?? now;
       });
       words.forEach((node, n) => {
         const box = texts[n];
-        if (!node || !box || n === 0) return;
         const from = box.top + box.height / 2;
         const shown = wide
-          ? clamp((window.innerHeight * 0.98 - from) / (window.innerHeight * 0.24)) * clamp((from + box.height * 0.3) / (window.innerHeight * 0.26))
-          : clamp((box.top - window.innerHeight * 0.3) / (window.innerHeight * 0.14));
+          ? clamp((window.innerHeight * 0.99 - from) / (window.innerHeight * 0.13)) * clamp((from + box.height * 0.3) / (window.innerHeight * 0.26))
+          : clamp((box.top - window.innerHeight * 0.41) / (window.innerHeight * 0.06));
         node.style.opacity = shown.toFixed(3);
         node.style.visibility = shown < 0.01 ? 'hidden' : 'visible';
       });
-      const changed = now !== beat;
+      if (now !== block) {
+        block = now;
+        arrived = clock;
+      }
+      const scenes = block.split(' ');
+      const scene = scenes[Math.floor((clock - arrived) / EACH) % scenes.length];
+      const changed = scene !== beat;
       if (changed) {
-        beat = now;
+        beat = scene;
         began = clock;
       }
       hush += ((beat === 'opening' ? 0 : 1) - hush) * ease(dt, 0.25);
@@ -308,7 +319,7 @@ const DiscWall = ({ title, children }: { title: string; children: ReactNode }) =
       stop();
       shape.disconnect();
       window.removeEventListener('pointermove', onMove);
-      words.forEach((node) => node?.removeAttribute('style'));
+      words.forEach((node) => node.removeAttribute('style'));
     };
   }, [reduced, title]);
 

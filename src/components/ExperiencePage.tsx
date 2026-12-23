@@ -8,25 +8,22 @@ const readable = (value: string) => value.replace(/_/g, ' ');
 const pad = (value: number) => String(value).padStart(2, '0');
 
 /**
- * What the wall shows for each role: its city first, then one scene for each
- * line of `highlights`, in the same order. A role added without an entry here
- * simply leaves the wall blank behind its words.
+ * What the wall shows beside each role, one after the other: its city, then
+ * the work. A role added without an entry here simply leaves the wall blank.
  */
 const BEATS: Record<string, string[]> = {
   '@AIESEC_in_Bengaluru': ['bengaluru', 'outgoing', 'incoming', 'together'],
   '@CYPARTA': ['cairo', 'screens', 'trip', 'report'],
 };
 
-/** One screenful: the wall changes picture as it reaches the middle. */
-const Beat = ({ scene, children }: { scene: string; children: ReactNode }) => (
+/** One role: the wall goes round its pictures while it is in the middle. */
+const Beat = ({ scenes, children }: { scenes: string[]; children: ReactNode }) => (
   <div
-    data-beat={scene}
+    data-beat={scenes.join(' ')}
     className="flex min-h-[100svh] items-end pb-14 group-data-[flat]/wall:min-h-0 group-data-[flat]/wall:pb-8 side:items-center side:pb-0 low:pt-16"
   >
     <Shell>
-      <div data-words="" className="side:w-[42%]">
-        {children}
-      </div>
+      <div className="side:w-[42%]">{children}</div>
     </Shell>
   </div>
 );
@@ -49,17 +46,16 @@ const ExperiencePage = () => (
         </Shell>
       </div>
 
-      {experiences.map((entry, index) => {
-        const scenes = BEATS[entry.company] ?? [];
-        return (
-          <article key={`${entry.company}-${entry.period}`}>
-            <Beat scene={scenes[0] ?? 'blank'}>
+      {experiences.map((entry, index) => (
+        <article key={`${entry.company}-${entry.period}`}>
+          <Beat scenes={BEATS[entry.company] ?? ['blank']}>
+            <div data-words="" className="border-b border-line pb-7">
               <p className="kicker tabular flex gap-6">
                 <span>{pad(index + 1)}</span>
                 <span>{entry.period}</span>
               </p>
-              <h2 className="display mt-6 text-[clamp(2.25rem,5.6vw,5.5rem)]">{readable(entry.role)}</h2>
-              <p className="mt-6 flex flex-wrap items-center gap-x-3 gap-y-1 text-base text-muted sm:text-lg">
+              <h2 className="display mt-5 text-[clamp(2.1rem,min(4.4vw,8svh),4.25rem)]">{readable(entry.role)}</h2>
+              <p className="mt-4 flex flex-wrap items-center gap-x-3 gap-y-1 text-base text-muted sm:text-lg">
                 <span className="text-fg">{readable(entry.company.replace('@', ''))}</span>
                 {entry.location && (
                   <>
@@ -68,40 +64,36 @@ const ExperiencePage = () => (
                   </>
                 )}
               </p>
-            </Beat>
+            </div>
 
-            {entry.highlights.map((highlight, line) => (
-              <Beat key={highlight} scene={scenes[line + 1] ?? 'blank'}>
-                <p className="kicker tabular">
-                  {pad(line + 1)} / {pad(entry.highlights.length)}
-                </p>
-                <p className="mt-5 text-[clamp(1.35rem,2.2vw,2.15rem)] leading-[1.35] tracking-[-0.015em] text-muted">
+            <ul className="mt-6 space-y-4">
+              {entry.highlights.map((highlight) => (
+                <li key={highlight} data-words="" className="leading-relaxed text-muted lg:text-[1.0625rem]">
                   <Emphasis text={highlight} />
-                </p>
-                {line === entry.highlights.length - 1 && (
-                  <>
-                    <p className="mt-8 flex flex-wrap gap-2">
-                      {entry.tech.map((tech) => (
-                        <span key={tech} className="kicker rounded-full border border-fg/15 px-3.5 py-2">
-                          {readable(tech)}
-                        </span>
-                      ))}
-                    </p>
-                    {entry.projectLink && (
-                      <Link to={entry.projectLink} className="group btn mt-8">
-                        See the shipped project
-                        <span aria-hidden="true" className="transition-transform duration-300 group-hover:translate-x-1">
-                          →
-                        </span>
-                      </Link>
-                    )}
-                  </>
-                )}
-              </Beat>
-            ))}
-          </article>
-        );
-      })}
+                </li>
+              ))}
+            </ul>
+
+            <div data-words="" className="mt-7">
+              <p className="flex flex-wrap gap-2">
+                {entry.tech.map((tech) => (
+                  <span key={tech} className="kicker rounded-full border border-fg/15 px-3.5 py-2">
+                    {readable(tech)}
+                  </span>
+                ))}
+              </p>
+              {entry.projectLink && (
+                <Link to={entry.projectLink} className="group btn mt-6">
+                  See the shipped project
+                  <span aria-hidden="true" className="transition-transform duration-300 group-hover:translate-x-1">
+                    →
+                  </span>
+                </Link>
+              )}
+            </div>
+          </Beat>
+        </article>
+      ))}
     </DiscWall>
   </main>
 );

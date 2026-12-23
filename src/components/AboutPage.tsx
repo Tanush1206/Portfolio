@@ -61,7 +61,7 @@ const AboutPage = () => (
 
             <div className="mt-12 flex flex-wrap gap-3">
               <ButtonAnchor href={personalInfo.resume} tone="solid">
-                Résumé
+                Resume
               </ButtonAnchor>
               <ButtonAnchor href={personalInfo.portfolio}>Portfolio</ButtonAnchor>
               <ButtonAnchor href={personalInfo.github}>GitHub</ButtonAnchor>
