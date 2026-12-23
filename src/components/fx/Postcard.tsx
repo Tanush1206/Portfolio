@@ -3,6 +3,8 @@ import type { PointerEvent, ReactNode } from 'react';
 import { useInView } from 'framer-motion';
 import { personalInfo } from '../../data/personal';
 import { usePrefersReducedMotion } from '../usePrefersReducedMotion';
+import delhi from '../world/delhi.webp';
+import delhiTall from '../world/delhi-tall.webp';
 
 /** Milliseconds the picture is looked at before the card turns itself over. */
 const LOOK = 1000;
@@ -65,8 +67,8 @@ const Postcard = ({ over, gone, children }: { over: boolean; gone: boolean; chil
           <div aria-hidden="true" className="postcard-face pointer-events-none absolute inset-0 overflow-hidden bg-white p-3 [transform:rotateY(180deg)]">
             <div className="relative h-full overflow-hidden rounded">
               <picture>
-                <source media="(max-width: 639px)" srcSet="/world/delhi-tall.webp" />
-                <img src="/world/delhi.webp" alt="" className="absolute inset-0 h-full w-full object-cover object-[50%_28%] sm:object-center" />
+                <source media="(max-width: 639px)" srcSet={delhiTall} />
+                <img src={delhi} alt="" className="absolute inset-0 h-full w-full object-cover object-[50%_28%] sm:object-center" />
               </picture>
               <p className="absolute bottom-4 left-5 font-chalk text-[clamp(2.25rem,5vw,3.75rem)] leading-[0.85] text-white [text-shadow:0_3px_0_#1c1626,0_0_14px_rgb(28_22_38/0.55)]">
                 <span className="block text-[0.55em]">Greetings from</span>

@@ -2,8 +2,6 @@
 /assets/*
   Cache-Control: public, max-age=31536000, immutable
 # These keep their names. A day old is fine, and a new copy is fetched behind it.
-/world/*
-  Cache-Control: public, max-age=86400, stale-while-revalidate=604800
 /character/*
   Cache-Control: public, max-age=86400, stale-while-revalidate=604800
 /fonts/*

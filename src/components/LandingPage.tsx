@@ -2,6 +2,10 @@ import { useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { personalInfo } from '../data/personal';
 import type { Goodbye } from './fx/PixelWipe';
+import delhi from './world/delhi.webp';
+import delhiTall from './world/delhi-tall.webp';
+import moonWide from './world/moon.webp';
+import moonTall from './world/moon-tall.webp';
 import { PLACES } from './world/places';
 import type { World } from './world/scene';
 import { ButtonLink } from './ui';
@@ -88,9 +92,9 @@ const LandingPage = () => {
 
         {state === 'flat' ? (
           <picture>
-            <source media="(max-aspect-ratio: 1/1)" srcSet={moon ? '/world/moon-tall.webp' : '/world/delhi-tall.webp'} />
+            <source media="(max-aspect-ratio: 1/1)" srcSet={moon ? moonTall : delhiTall} />
             <img
-              src={moon ? '/world/moon.webp' : '/world/delhi.webp'}
+              src={moon ? moonWide : delhi}
               alt={`${personalInfo.name} riding a motorbike round a tiny planet`}
               className="absolute inset-0 h-full w-full object-cover"
             />
